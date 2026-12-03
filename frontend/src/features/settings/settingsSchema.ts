@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { CompanySettingsInput } from "@/api/companySettings";
 import type { CompanySettings, DateFormat } from "@/api/types";
+import { requiredNumber } from "@/lib/requiredNumber";
 
 export const DATE_FORMATS: { value: DateFormat; example: string }[] = [
   { value: "MM/DD/YYYY", example: "03/15/2026" },
@@ -55,12 +56,16 @@ export const settingsSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Za-z0-9]{1,10}$/, "1 to 10 letters or digits"),
-  invoice_tolerance_percent: z.coerce
-    .number<number>({ error: "Enter a percentage" })
-    .min(0, "0 or more")
-    .max(100, "100 or less")
-    .multipleOf(0.01, "At most two decimals"),
-  default_payment_terms_days: z.coerce.number<number>().int("Whole days only").min(0).max(365),
+  invoice_tolerance_percent: requiredNumber(
+    z.coerce
+      .number<number>({ error: "Enter a percentage" })
+      .min(0, "0 or more")
+      .max(100, "100 or less")
+      .multipleOf(0.01, "At most two decimals"),
+  ),
+  default_payment_terms_days: requiredNumber(
+    z.coerce.number<number>({ error: "Enter a number of days" }).int("Whole days only").min(0).max(365),
+  ),
   payer_iban: optionalText(34),
   payer_bic: optionalText(11),
   payer_routing_number: optionalText(9),

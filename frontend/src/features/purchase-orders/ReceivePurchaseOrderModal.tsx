@@ -57,7 +57,7 @@ function ReceiveForm({ onClose, purchaseOrder, onSubmit, isSubmitting }: Receive
             return (
               <div key={item.id} className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-medium text-text-primary">Product #{item.product_id}</p>
+                  <p className="text-sm font-medium text-text-primary">{item.product_name}</p>
                   <p className="text-xs text-text-secondary">
                     {item.received_quantity} of {item.quantity} received &middot; {remaining} remaining
                   </p>

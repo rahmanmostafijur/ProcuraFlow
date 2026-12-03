@@ -3,6 +3,7 @@
 import logging
 
 from sqlalchemy import text, update
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
@@ -30,6 +31,25 @@ def require_demo_mode(settings: Settings) -> None:
     """A reset empties the database, so it only ever runs when the deployment says it is a demo."""
     if not settings.demo_mode:
         raise DemoResetRefusedError("Refusing to reset: DEMO_MODE is not true. A reset deletes all data.")
+
+
+def database_name(settings: Settings) -> str:
+    """The database a reset would empty, as named in DATABASE_URL (never the credentials)."""
+    return make_url(settings.database_url).database or ""
+
+
+def require_confirmation(settings: Settings, confirmation: str | None) -> None:
+    """The operator must type the name of the database that is about to be emptied.
+
+    DEMO_MODE alone is not enough: it is a setting, and a copied .env can carry it to a database that holds real data.
+    """
+    url = make_url(settings.database_url)
+    name = database_name(settings)
+    if not name or confirmation != name:
+        raise DemoResetRefusedError(
+            f"Refusing to reset: this deletes all data in the database '{name}' on host '{url.host}'. "
+            f"To go ahead, confirm the database name: --confirm {name}"
+        )
 
 
 async def wipe_demo_data(session_factory: async_sessionmaker[AsyncSession]) -> None:

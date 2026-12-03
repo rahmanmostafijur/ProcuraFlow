@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { CompanySettingsProvider } from "@/lib/CompanySettingsProvider";
 import { InternalRoute } from "@/routes/InternalRoute";
@@ -96,7 +97,16 @@ const DesignSystemPage = import.meta.env.DEV
   ? lazy(() => import("@/features/design-system/DesignSystemPage").then((m) => ({ default: m.DesignSystemPage })))
   : null;
 
+// A chunk that cannot be fetched (a tab left open across a deploy) must offer a reload, not a blank page.
 export function App() {
+  return (
+    <ErrorBoundary>
+      <AppRoutes />
+    </ErrorBoundary>
+  );
+}
+
+function AppRoutes() {
   return (
     <Suspense
       fallback={

@@ -127,7 +127,7 @@ export function AmendPurchaseOrderModal({ isOpen, po, isSubmitting, onClose, onS
                         .filter((item) => !products?.items.some((product) => product.id === item.product_id))
                         .map((item) => (
                           <option key={item.product_id} value={item.product_id}>
-                            Product {item.product_id}
+                            {item.product_name}
                           </option>
                         ))}
                     </Select>

@@ -1,8 +1,13 @@
 # ProcuraFlow 1.0 plan
 
 Goal: turn ProcuraFlow into a complete, self-hosted procure-to-pay product for small and mid-size companies in the
-US and Europe. Work happens on the `vibe96` branch, one phase at a time, one conventional commit per phase after
-backend tests, frontend tests, type-check, lint and build are green. Nothing is pushed or deployed.
+US and Europe. The work was done one phase at a time, one conventional commit per step after backend tests, frontend
+tests, type-check, lint and build were green.
+
+Status (2026-12-03): all nine phases are built and merged into `main`; the `vibe96` branch no longer exists. Nothing is
+deployed. The sections below are the plan as it was written; the "Starting point" figures are the baseline of
+2026-10-26, not today's. Current numbers (1,301 backend tests, 448 frontend tests in 74 files) are in `NEXT_STEPS.md`,
+the final-check results in `RELEASE_CHECK.md`, and what is left in `NEXT_STEPS.md` and `HANDOFF.md`.
 
 Positioning: a lean, self-hosted procure-to-pay app for small and mid-size companies in the US and Europe with a
 one-time licence, no monthly fee, full source code and numbers you can trust. All design, text, names and layouts are
@@ -25,7 +30,8 @@ Arabic/RTL.
   visibility of their parent record.
 
 This brief supersedes the open items 3 to 12 of `docs/WORKLOG.md` (that list wanted React 19, Tailwind 4 and
-shadcn/ui; this brief keeps Tailwind 3 with a token-based design system). The work log gets a pointer to this file.
+shadcn/ui; this brief keeps Tailwind 3 with a token-based design system). The work log points to this file and
+records which of those items turned out done.
 
 ## Conventions for all phases
 
@@ -206,9 +212,13 @@ shadcn/ui; this brief keeps Tailwind 3 with a token-based design system). The wo
 ## Final check
 
 All tests, type-check, lint, build, `pip-audit`, `npm audit --omit=dev`, an attribution scan over every commit on the
-branch, then `RELEASE_CHECK.md`. Stop and wait.
+branch, then `RELEASE_CHECK.md`. Stop and wait. This was done on 2026-11-11 and 2026-11-12; the result is
+`RELEASE_CHECK.md`. Later changes (security bump and five fixes) are on `chore/finish-1.0`, with their measured results
+in `NEXT_STEPS.md`.
 
 ## Decisions to review
+
+The owner's to make; none was changed. The full list of fifteen, with the later ones, is in `RELEASE_CHECK.md`.
 
 1. Rejected POs end as `cancelled` with the reason kept, because the order lifecycle has no way back to draft and adding a
    `submitted -> draft` transition would change the core state machine. Rejected purchase requests can be edited and

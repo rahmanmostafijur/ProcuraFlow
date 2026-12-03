@@ -83,6 +83,8 @@ describe("DashboardPage activity feed", () => {
 
     expect(await screen.findByText("Recent Activity")).toBeInTheDocument();
     expect(await screen.findByText("Ada Admin")).toBeInTheDocument();
+    expect(await screen.findByText(/added a supplier/)).toBeInTheDocument();
+    expect(screen.queryByText(/supplier created/)).not.toBeInTheDocument();
     expect(requestedUrls()).toContain(RECENT_ACTIVITY_URL);
   });
 

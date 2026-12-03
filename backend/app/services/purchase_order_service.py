@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.models.delivery import Delivery
 from app.models.enums import DeliveryStatus, POStatus
 from app.models.purchase_order import PO_NUMBER_SEQUENCE, PurchaseOrder
+from app.models.purchase_order_item import PurchaseOrderItem
 from app.models.role import Role
 from app.models.user import User
 from app.services import approval_adapters, approval_engine
@@ -19,7 +20,7 @@ from app.services.po_pricing import to_base_amount
 # so load them eagerly instead of relying on objects already in the session.
 PO_LOAD_OPTIONS = (
     selectinload(PurchaseOrder.supplier),
-    selectinload(PurchaseOrder.items),
+    selectinload(PurchaseOrder.items).selectinload(PurchaseOrderItem.product),
     selectinload(PurchaseOrder.creator).selectinload(User.role).selectinload(Role.permissions),
     selectinload(PurchaseOrder.approver).selectinload(User.role).selectinload(Role.permissions),
     selectinload(PurchaseOrder.delivery),

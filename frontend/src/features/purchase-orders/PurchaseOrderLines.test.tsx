@@ -9,6 +9,7 @@ import { PurchaseOrderLines } from "./PurchaseOrderLines";
 const line = (overrides: Partial<POItem> = {}): POItem => ({
   id: 1,
   product_id: 7,
+  product_name: "Steel bracket",
   quantity: 3,
   unit_price: "19.99",
   received_quantity: 0,
@@ -44,6 +45,15 @@ const purchaseOrder = (overrides: Partial<PurchaseOrder> = {}): PurchaseOrder =>
 afterEach(() => resetFormatting());
 
 describe("PurchaseOrderLines", () => {
+  it("names the product on each line instead of showing its id", () => {
+    render(<PurchaseOrderLines po={purchaseOrder()} />);
+
+    expect(screen.getByRole("columnheader", { name: "Product" })).toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /19\.99/ });
+    expect(within(row).getByText("Steel bracket")).toBeInTheDocument();
+    expect(within(row).queryByText("7")).not.toBeInTheDocument();
+  });
+
   it("shows each line's tax and the totals in the order's currency", () => {
     render(<PurchaseOrderLines po={purchaseOrder()} />);
 

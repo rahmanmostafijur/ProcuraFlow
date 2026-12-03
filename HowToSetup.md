@@ -275,11 +275,14 @@ Example crontab (adjust the path):
 15 2 * * *   /opt/procuraflow/deploy/backup.sh >> /var/log/procuraflow-backup.log 2>&1
 ```
 
-A demo installation (`DEMO_MODE=true`) restores its data nightly with `python -m app.cli.demo_reset`, for example
-`10 3 * * *   cd /opt/procuraflow && docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.demo_reset`.
-The command deletes every table except roles, permissions and currencies before it builds the demo company, and the only
-thing that stops it on a real database is `DEMO_MODE` being off, so never set `DEMO_MODE=true` on an installation that
-holds real data. In production the application refuses `DEMO_MODE=true` unless `ALLOW_DEMO_IN_PRODUCTION=true` is also set.
+A demo installation (`DEMO_MODE=true`) restores its data nightly with `python -m app.cli.demo_reset --confirm <database>`,
+where `<database>` is the database name in `DATABASE_URL` (`POSTGRES_DB` in the Compose stack), for example
+`10 3 * * *   cd /opt/procuraflow && docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.demo_reset --confirm procuraflow`.
+The command deletes every table except roles, permissions and currencies before it builds the demo company, so it needs
+two things: `DEMO_MODE=true`, and the exact name of the database it is about to empty. Run from a terminal without
+`--confirm`, it asks for the name; run from a script without the right name, it refuses and says so. Still never set
+`DEMO_MODE=true` on an installation that holds real data. In production the application refuses `DEMO_MODE=true` unless
+`ALLOW_DEMO_IN_PRODUCTION=true` is also set.
 
 ## 9. Backups and restore
 

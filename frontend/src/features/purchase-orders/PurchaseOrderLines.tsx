@@ -63,7 +63,7 @@ export function PurchaseOrderLines({ po }: { po: PurchaseOrder }) {
         <table className="min-w-full divide-y divide-border text-sm">
           <thead>
             <tr className="text-left text-xs font-semibold uppercase tracking-wide text-text-secondary">
-              <th className="py-2">Product ID</th>
+              <th className="py-2">Product</th>
               <th className="py-2">Quantity</th>
               <th className="py-2">Received</th>
               <th className="py-2 text-right">Unit Price</th>
@@ -74,7 +74,7 @@ export function PurchaseOrderLines({ po }: { po: PurchaseOrder }) {
           <tbody className="divide-y divide-border">
             {po.items.map((item) => (
               <tr key={item.id}>
-                <td className="py-2">{item.product_id}</td>
+                <td className="py-2">{item.product_name}</td>
                 <td className="py-2 tabular-nums">{item.quantity}</td>
                 <td className="py-2 tabular-nums">{item.received_quantity}</td>
                 <td className="py-2 text-right tabular-nums">{money(item.unit_price)}</td>

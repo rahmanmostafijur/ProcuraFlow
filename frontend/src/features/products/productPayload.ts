@@ -1,14 +1,17 @@
 import { z } from "zod";
 
 import type { ProductInput } from "@/api/products";
+import { requiredNumber } from "@/lib/requiredNumber";
 
 export const productFormSchema = z.object({
   sku: z.string().min(1, "SKU is required").max(64),
   name: z.string().min(1, "Name is required").max(255),
   category_id: z.string().optional(),
   unit: z.string().min(1, "Unit is required").max(32),
-  cost: z.coerce.number<number>().min(0, "Cost must be zero or more"),
-  minimum_stock: z.coerce.number<number>().int().min(0, "Minimum stock must be zero or more"),
+  cost: requiredNumber(z.coerce.number<number>({ error: "Enter the cost" }).min(0, "Cost must be zero or more")),
+  minimum_stock: requiredNumber(
+    z.coerce.number<number>({ error: "Enter the minimum stock" }).int().min(0, "Minimum stock must be zero or more"),
+  ),
   supplier_id: z.string().optional(),
   is_active: z.enum(["true", "false"]).optional(),
 });
