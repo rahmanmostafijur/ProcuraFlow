@@ -41,6 +41,7 @@ class POItemRead(BaseModel):
 
     id: int
     product_id: int
+    product_name: str
     quantity: int
     unit_price: Money
     received_quantity: int

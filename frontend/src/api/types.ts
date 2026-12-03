@@ -137,6 +137,7 @@ export type POStatus = "draft" | "submitted" | "approved" | "ordered" | "partial
 export interface POItem {
   id: number;
   product_id: number;
+  product_name: string;
   quantity: number;
   unit_price: string;
   received_quantity: number;

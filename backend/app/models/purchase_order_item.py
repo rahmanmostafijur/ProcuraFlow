@@ -39,3 +39,8 @@ class PurchaseOrderItem(Base):
 
     purchase_order: Mapped["PurchaseOrder"] = relationship(back_populates="items")
     product: Mapped["Product"] = relationship()
+
+    @property
+    def product_name(self) -> str:
+        """The product's current name; the product must be loaded (see PO_LOAD_OPTIONS)."""
+        return self.product.name

@@ -89,6 +89,7 @@ export function purchaseOrder(overrides: Partial<PurchaseOrder> = {}): PurchaseO
       {
         id: 1,
         product_id: 9,
+        product_name: "Office chair",
         quantity: 10,
         unit_price: "5.0000",
         received_quantity: 0,
