@@ -147,7 +147,7 @@ Every setting is listed, with comments and safe placeholders, in [.env.example](
 
 The images are 1920x1080 captures of the demo company (fictional data, see `backend/app/demo/`), taken by
 `npm run screenshots` in `frontend/` against a backend running with `DEMO_MODE=true` after
-`python -m app.cli.demo_reset`.
+`python -m app.cli.demo_reset --confirm <database>`.
 
 ![Landing page](docs/screenshots/landing.png)
 ![Sign-in with one-click demo roles](docs/screenshots/login.png)
