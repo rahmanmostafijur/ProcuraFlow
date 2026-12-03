@@ -8,6 +8,7 @@ import { useExpiringDocuments } from "@/api/supplierDocuments";
 import { Card } from "@/components/ui/Card";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { describeAuditAction } from "@/lib/auditActions";
 import { formatCompactMoney, formatDate, formatDateTime, formatMoney, formatPercent } from "@/lib/format";
 
 const LIST_LIMIT = 5;
@@ -137,7 +138,7 @@ export function RecentActivityCard() {
           {activity.map((item) => (
             <li key={item.id} className="text-sm">
               <p className="text-text-primary">
-                <span className="font-medium">{item.user_name ?? "System"}</span> {item.action.replace(/_/g, " ")}
+                <span className="font-medium">{item.user_name ?? "System"}</span> {describeAuditAction(item.action)}
               </p>
               <p className="text-xs text-text-muted">{formatDateTime(item.created_at)}</p>
             </li>
