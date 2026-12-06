@@ -66,6 +66,20 @@ describe("themed charts", () => {
     expect(row).toHaveTextContent("75");
     expect(row).toHaveTextContent("75.0%");
   });
+
+  it("shows an optional total in the hole of the donut, hidden from assistive technology", () => {
+    render(
+      <ThemedDonutChart
+        title="By supplier"
+        data={[{ name: "Atlas", value: 100 }]}
+        centerValue="$100"
+        centerCaption="Total"
+      />,
+    );
+    const centre = screen.getByText("$100");
+    expect(centre.closest("[aria-hidden='true']")).not.toBeNull();
+    expect(screen.getByText("Total")).toBeInTheDocument();
+  });
 });
 
 describe("chart theme and tooltip", () => {
