@@ -17,6 +17,7 @@ from app.routers import (
     categories,
     company_settings,
     copilot_documents,
+    copilot_qa,
     currencies,
     dashboard,
     deliveries,
@@ -122,3 +123,4 @@ app.include_router(gdpr.router, prefix=API_PREFIX)
 app.include_router(search.router, prefix=API_PREFIX)
 # Every Copilot route answers 404 unless COPILOT_ENABLED is true (app/copilot/deps.py).
 app.include_router(copilot_documents.router, prefix=API_PREFIX)
+app.include_router(copilot_qa.router, prefix=API_PREFIX)

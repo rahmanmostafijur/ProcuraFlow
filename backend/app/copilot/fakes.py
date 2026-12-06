@@ -131,8 +131,8 @@ class FakeChatModel:
         model_id: str = "fake-chat",
     ) -> None:
         self.model_id = model_id
-        self._responder = responder
-        self._failures = list(failures)
+        self.responder = responder
+        self.failures = list(failures)
         self._delay = delay_seconds
         self.calls: list[tuple[str, str]] = []
 
@@ -140,9 +140,9 @@ class FakeChatModel:
         self.calls.append((system, user))
         if self._delay:
             await asyncio.sleep(self._delay)
-        if self._failures:
-            raise self._failures.pop(0)
-        text = self._responder(system, user)
+        if self.failures:
+            raise self.failures.pop(0)
+        text = self.responder(system, user)
         return ChatReply(
             text=text,
             usage=TokenUsage(
