@@ -28,6 +28,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/toast-context";
+import { AgentRunPanel } from "@/features/copilot/AgentRunPanel";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
@@ -203,6 +204,8 @@ export function RequestDetailPage() {
           footer={request.notes ? <p className="whitespace-pre-wrap">{request.notes}</p> : undefined}
         />
       </div>
+
+      <AgentRunPanel requestId={request.id} requestStatus={request.status} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ApprovalTimeline documentType="purchase_request" documentId={request.id} />
