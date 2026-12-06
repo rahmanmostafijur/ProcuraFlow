@@ -37,6 +37,7 @@ MAX_ATTEMPTS = 5
 # restarted before or while indexing it). A job that is running touches its document every 15 seconds (see
 # ``copilot_ingestion_service``), so two minutes is eight missed beats.
 STALE_INDEXING = timedelta(minutes=2)
+MSG_EXHAUSTED = "Indexing stopped without finishing on its last attempt. Delete the document and upload it again."
 UPLOAD_WINDOW = timedelta(hours=1)
 UPLOAD_AUDIT_ACTION = "copilot_document_uploaded"
 UPLOAD_LOCK_KIND = "upload"
@@ -268,21 +269,47 @@ async def request_retry(db: AsyncSession, actor: User, document_id: int) -> Copi
     return await _read_model(db, document)
 
 
-async def stalled_document_ids(db: AsyncSession, limit: int) -> list[int]:
-    """Documents whose indexing has shown no sign of life for ``STALE_INDEXING`` and that have attempts left, oldest
-    first."""
+async def _stalled_ids(db: AsyncSession, limit: int, *, exhausted: bool) -> list[int]:
     cutoff = datetime.now(UTC) - STALE_INDEXING
+    attempts_left = CopilotDocument.attempts >= MAX_ATTEMPTS if exhausted else CopilotDocument.attempts < MAX_ATTEMPTS
     rows = await db.scalars(
         select(CopilotDocument.id)
-        .where(
-            CopilotDocument.status.in_(("pending", "indexing")),
-            CopilotDocument.updated_at < cutoff,
-            CopilotDocument.attempts < MAX_ATTEMPTS,
-        )
+        .where(CopilotDocument.status.in_(("pending", "indexing")), CopilotDocument.updated_at < cutoff, attempts_left)
         .order_by(CopilotDocument.updated_at, CopilotDocument.id)
         .limit(limit)
     )
     return list(rows)
+
+
+async def stalled_document_ids(db: AsyncSession, limit: int) -> list[int]:
+    """Documents whose indexing has shown no sign of life for ``STALE_INDEXING`` and that have attempts left, oldest
+    first."""
+    return await _stalled_ids(db, limit, exhausted=False)
+
+
+async def exhausted_document_ids(db: AsyncSession, limit: int) -> list[int]:
+    """Stalled documents that have used every attempt: nothing will index them again, oldest first."""
+    return await _stalled_ids(db, limit, exhausted=True)
+
+
+async def fail_if_exhausted(db: AsyncSession, document_id: int) -> bool:
+    """Close a stalled document that is out of attempts as ``failed`` with a reason, on behalf of the system, so it does
+    not say "reading" for ever. Returns False when it is no longer stalled (someone got there first)."""
+    document = await _locked(db, document_id)
+    if not _is_stale(document, datetime.now(UTC)) or document.attempts < MAX_ATTEMPTS:
+        return False
+    document.status = "failed"
+    document.error_message = MSG_EXHAUSTED
+    await record_audit_event(
+        db,
+        user_id=None,
+        action="copilot_document_index_failed",
+        entity_type="copilot_document",
+        entity_id=document.id,
+        extra_data={"reason": MSG_EXHAUSTED, "attempt": document.attempts, "automatic": True},
+    )
+    await db.commit()
+    return True
 
 
 async def requeue_if_stale(db: AsyncSession, document_id: int) -> int | None:

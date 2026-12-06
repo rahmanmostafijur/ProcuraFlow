@@ -4,14 +4,16 @@ decision), and documents whose indexing stalled are queued again on their own.""
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.copilot.checkpointer import close_checkpointing, open_checkpointing
 from app.core.config import get_settings
 from app.models.audit import AuditLog
 from app.models.copilot import CopilotAgentRun, CopilotDocument
+from app.services import copilot_document_service as documents
 from app.services import copilot_maintenance_service as maintenance
 from app.storage.local import LocalStorage
 from tests.agent_helpers import World, approve_run, make_world, reject_run, start_run
@@ -167,13 +169,63 @@ async def test_stalled_documents_are_queued_again_and_live_or_exhausted_ones_are
         for row in await db_session.scalars(select(CopilotDocument).execution_options(populate_existing=True))
     }
     assert requeued == 1
-    assert statuses == {stalled["id"]: "ready", live["id"]: "indexing", exhausted["id"]: "pending"}
+    # The one that is out of attempts is not tried again; it is closed with a reason, so the uploader sees what
+    # happened instead of a document that says "reading" for ever.
+    assert statuses == {stalled["id"]: "ready", live["id"]: "indexing", exhausted["id"]: "failed"}
+    closed = await db_session.scalar(select(CopilotDocument.error_message).where(CopilotDocument.id == exhausted["id"]))
+    assert closed is not None
+    assert "upload it again" in closed
+    failures = (
+        await db_session.scalars(select(AuditLog).where(AuditLog.action == "copilot_document_index_failed"))
+    ).all()
+    assert [(row.entity_id, row.user_id, (row.extra_data or {}).get("automatic")) for row in failures] == [
+        (exhausted["id"], None, True)
+    ]
     audit = (
         await db_session.scalars(select(AuditLog).where(AuditLog.action == "copilot_document_retry_requested"))
     ).all()
     assert [(row.entity_id, row.user_id, (row.extra_data or {}).get("automatic")) for row in audit] == [
         (stalled["id"], None, True)
     ]
+
+
+async def test_a_document_deleted_while_maintenance_runs_does_not_stop_the_pass(
+    client: AsyncClient,
+    auth_headers: AuthHeaders,
+    copilot: CopilotEnv,
+    db_session: AsyncSession,
+    session_factory: async_sessionmaker[AsyncSession],
+    storage: LocalStorage,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manager = await auth_headers("procurement_manager")
+    gone = await _upload(client, manager, "document that is deleted during the pass about insurance cover")
+    kept = await _upload(client, manager, "document that stays about penalty clauses and late delivery")
+    old = datetime.now(UTC) - timedelta(minutes=10)
+    await db_session.execute(
+        update(CopilotDocument)
+        .where(CopilotDocument.id.in_((gone["id"], kept["id"])))
+        .values(status="indexing", updated_at=old)
+    )
+    await db_session.commit()
+    real_listing = documents.stalled_document_ids
+
+    async def listing_then_delete(db: AsyncSession, limit: int) -> list[int]:
+        ids = await real_listing(db, limit)
+        await db_session.execute(delete(CopilotDocument).where(CopilotDocument.id == gone["id"]))
+        await db_session.commit()
+        return ids
+
+    monkeypatch.setattr(documents, "stalled_document_ids", listing_then_delete)
+
+    requeued = await maintenance.requeue_stale_documents(session_factory, storage, copilot.providers, copilot.settings)
+
+    assert requeued == 1
+    statuses = {
+        row.id: row.status
+        for row in await db_session.scalars(select(CopilotDocument).execution_options(populate_existing=True))
+    }
+    assert statuses == {kept["id"]: "ready"}
 
 
 async def test_the_maintenance_command_does_nothing_while_the_copilot_is_off() -> None:

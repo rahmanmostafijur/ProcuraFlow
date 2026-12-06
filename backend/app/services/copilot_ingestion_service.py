@@ -88,8 +88,8 @@ async def _heartbeat(factory: async_sessionmaker[AsyncSession], document_id: int
         yield beat
     finally:
         task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
+        # Not ``suppress(CancelledError)``: that would also swallow a cancellation aimed at the job itself.
+        await asyncio.gather(task, return_exceptions=True)
 
 
 async def _hold_claim(session: AsyncSession, document_id: int, attempt: int) -> CopilotDocument:

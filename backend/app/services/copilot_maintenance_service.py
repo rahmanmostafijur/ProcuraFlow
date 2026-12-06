@@ -12,6 +12,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from fastapi import HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -61,6 +62,20 @@ async def prune_checkpoints(
     return len(threads)
 
 
+async def _close_exhausted(session_factory: async_sessionmaker[AsyncSession], batch: int) -> int:
+    async with session_factory() as db:
+        candidates = await documents.exhausted_document_ids(db, batch)
+    closed = 0
+    for document_id in candidates:
+        try:
+            async with session_factory() as db:
+                closed += int(await documents.fail_if_exhausted(db, document_id))
+        except HTTPException as error:
+            if error.status_code != status.HTTP_404_NOT_FOUND:
+                raise  # the document was deleted while we worked; anything else is a real problem
+    return closed
+
+
 async def requeue_stale_documents(
     session_factory: async_sessionmaker[AsyncSession],
     storage: StorageBackend,
@@ -69,19 +84,26 @@ async def requeue_stale_documents(
     *,
     batch: int = REQUEUE_BATCH,
 ) -> int:
-    """Index again up to ``batch`` documents whose job has stopped. Returns how many were queued again."""
+    """Index again up to ``batch`` documents whose job has stopped, and close those that are out of attempts as failed.
+    Returns how many were queued again."""
     async with session_factory() as db:
         candidates = await documents.stalled_document_ids(db, batch)
     requeued = 0
     for document_id in candidates:
-        async with session_factory() as db:
-            uploader = await documents.requeue_if_stale(db, document_id)
+        try:
+            async with session_factory() as db:
+                uploader = await documents.requeue_if_stale(db, document_id)
+        except HTTPException as error:
+            if error.status_code != status.HTTP_404_NOT_FOUND:
+                raise
+            continue  # deleted while we worked
         if uploader is None:
             continue  # someone else retried it, or it finished, in the meantime
         requeued += 1
         await ingestion.ingest_document(
             session_factory, storage, providers.embeddings, providers.vectors, settings, document_id, uploader
         )
-    if requeued:
-        logger.info("copilot maintenance queued %s stalled documents again", requeued)
+    closed = await _close_exhausted(session_factory, batch)
+    if requeued or closed:
+        logger.info("copilot maintenance queued %s stalled documents again and closed %s", requeued, closed)
     return requeued
