@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
@@ -27,6 +28,7 @@ WEAK_DATABASE_PASSWORDS = frozenset(
 MIN_DATABASE_PASSWORD_LENGTH = 8
 Environment = Literal["development", "test", "staging", "production"]
 StorageBackendName = Literal["local", "s3"]
+CopilotProviderName = Literal["aws", "fake"]
 SECRET_HINT = 'generate one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'  # noqa: S105 - help text
 
 
@@ -105,6 +107,43 @@ class Settings(BaseSettings):
     # deployment has its own and none is written in the source. Demo accounts only sign in while DEMO_MODE is true.
     demo_password: str | None = Field(default=None, min_length=12)
 
+    # Procurement Copilot (document Q&A and the purchasing agent). Off by default: with COPILOT_ENABLED unset the
+    # application behaves as it did before and imports none of the Copilot libraries (see docs/copilot/).
+    copilot_enabled: bool = False
+    # "aws" is Bedrock for the models and Pinecone for the vectors. "fake" is deterministic and in memory, for
+    # development and tests only; it is refused outside local environments.
+    copilot_provider: CopilotProviderName = "aws"
+    copilot_aws_region: str = "us-east-1"
+    # Credentials come from the standard AWS chain (an IAM role on the host, or AWS_* variables), never from here.
+    copilot_chat_model_id: str | None = None
+    copilot_embedding_model_id: str | None = None
+    # Must equal the dimension the Pinecone index was created with.
+    copilot_embedding_dimension: int = Field(default=1024, ge=1, le=4096)
+    copilot_pinecone_api_key: str | None = None
+    copilot_pinecone_index_name: str | None = None
+    # Optional: the index's data-plane host; looked up by name when unset.
+    copilot_pinecone_index_host: str | None = None
+    copilot_namespace_prefix: str = Field(default="procuraflow", min_length=1, max_length=32, pattern=r"^[a-z0-9-]+$")
+    copilot_request_timeout_seconds: int = Field(default=30, ge=1, le=120)
+    copilot_max_retries: int = Field(default=2, ge=0, le=5)
+    copilot_max_output_tokens: int = Field(default=800, ge=50, le=4000)
+    copilot_top_k: int = Field(default=6, ge=1, le=20)
+    # Retrieval scores (cosine similarity) below this count as "nothing relevant found".
+    copilot_min_relevance: float = Field(default=0.3, ge=0, le=1)
+    copilot_chunk_size: int = Field(default=1000, ge=100, le=4000)
+    copilot_chunk_overlap: int = Field(default=150, ge=0, le=1000)
+    copilot_max_document_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
+    copilot_max_document_pages: int = Field(default=300, ge=1)
+    copilot_max_question_chars: int = Field(default=1000, ge=20, le=4000)
+    # Per user, counted from the usage table so every instance shares them.
+    copilot_ask_limit_per_hour: int = Field(default=30, ge=1)
+    copilot_agent_limit_per_day: int = Field(default=20, ge=1)
+    copilot_upload_limit_per_hour: int = Field(default=20, ge=1)
+    # Prices per 1,000 tokens for the cost estimate in the usage log. Unset: the cost is recorded as not estimated.
+    copilot_price_chat_input_per_1k: Decimal | None = Field(default=None, ge=0)
+    copilot_price_chat_output_per_1k: Decimal | None = Field(default=None, ge=0)
+    copilot_price_embed_per_1k: Decimal | None = Field(default=None, ge=0)
+
     @field_validator("database_url", "test_database_url", "migration_database_url")
     @classmethod
     def _normalize_database_url(cls, value: str | None) -> str | None:
@@ -149,6 +188,40 @@ class Settings(BaseSettings):
             raise ValueError(f"STORAGE_BACKEND=s3 needs these settings: {', '.join(missing)}")
         if not (self.s3_endpoint_url or "").startswith(("https://", "http://")):
             raise ValueError("S3_ENDPOINT_URL must start with https:// (or http:// for a local MinIO)")
+        return self
+
+    @model_validator(mode="after")
+    def _require_copilot_settings_when_enabled(self) -> "Settings":
+        """An enabled Copilot must be fully configured, so a half-set deployment fails at start-up, not on a question.
+
+        The fake provider answers with canned text, so it is refused anywhere that is not development or test.
+        """
+        if not self.copilot_enabled:
+            return self
+        if self.copilot_provider == "fake":
+            if not self.is_local:
+                raise ValueError(
+                    f"COPILOT_PROVIDER=fake is only for development and test, not {self.environment}; "
+                    "use COPILOT_PROVIDER=aws"
+                )
+            return self
+        required = {
+            "COPILOT_CHAT_MODEL_ID": self.copilot_chat_model_id,
+            "COPILOT_EMBEDDING_MODEL_ID": self.copilot_embedding_model_id,
+            "COPILOT_PINECONE_API_KEY": self.copilot_pinecone_api_key,
+            "COPILOT_PINECONE_INDEX_NAME": self.copilot_pinecone_index_name,
+        }
+        missing = [name for name, value in required.items() if not value or not value.strip()]
+        if missing:
+            raise ValueError(
+                f"COPILOT_ENABLED=true with COPILOT_PROVIDER=aws needs these settings: {', '.join(missing)}"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _require_chunk_overlap_below_size(self) -> "Settings":
+        if self.copilot_chunk_overlap >= self.copilot_chunk_size:
+            raise ValueError("COPILOT_CHUNK_OVERLAP must be smaller than COPILOT_CHUNK_SIZE")
         return self
 
     @model_validator(mode="after")
