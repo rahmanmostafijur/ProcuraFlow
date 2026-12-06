@@ -134,6 +134,8 @@ class Settings(BaseSettings):
     copilot_chunk_overlap: int = Field(default=150, ge=0, le=1000)
     copilot_max_document_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
     copilot_max_document_pages: int = Field(default=300, ge=1)
+    # A PDF that takes longer than this to read is killed and its document marked failed.
+    copilot_pdf_timeout_seconds: int = Field(default=60, ge=1, le=600)
     copilot_max_question_chars: int = Field(default=1000, ge=20, le=4000)
     # Per user, counted from the usage table so every instance shares them.
     copilot_ask_limit_per_hour: int = Field(default=30, ge=1)

@@ -6,7 +6,6 @@ and never any of the document's text). A failed document can be retried; a retry
 attempt had written, so the vector store never holds two versions of one document.
 """
 
-import asyncio
 import logging
 import time
 from datetime import UTC, datetime
@@ -59,12 +58,17 @@ async def _begin(session: AsyncSession, document_id: int) -> tuple[CopilotDocume
 
 async def _chunks_of(storage: StorageBackend, document: CopilotDocument, settings: Settings) -> list[Chunk]:
     # pypdf and the LangChain splitters take most of a second to import, so they load with the first document.
-    from app.copilot.loaders import parse_document, split_documents  # noqa: PLC0415
+    from app.copilot.loaders import parse_document_isolated, split_documents  # noqa: PLC0415
 
     data = await storage.read(document.storage_key)
-    # Parsing is CPU-bound and can be slow on a large PDF, so it stays off the event loop.
-    pages = await asyncio.to_thread(
-        parse_document, data, document.content_type, max_pages=settings.copilot_max_document_pages
+    # A PDF is read in a child process that is killed at the time limit: a hostile file can neither stall the event
+    # loop nor keep this task busy for ever.
+    pages = await parse_document_isolated(
+        data,
+        document.content_type,
+        max_pages=settings.copilot_max_document_pages,
+        max_bytes=settings.copilot_max_document_bytes,
+        timeout_seconds=settings.copilot_pdf_timeout_seconds,
     )
     return split_documents(pages, chunk_size=settings.copilot_chunk_size, chunk_overlap=settings.copilot_chunk_overlap)
 
