@@ -5,6 +5,7 @@ from app.models.budget import Budget, BudgetChange, BudgetTransfer, CostCentre
 from app.models.catalog import CatalogItem
 from app.models.category import Category
 from app.models.company_settings import CompanySettings
+from app.models.copilot import CopilotAgentRun, CopilotDocument, CopilotUsage
 from app.models.currency import Currency, ExchangeRate
 from app.models.delivery import Delivery
 from app.models.email import EmailOutbox, EmailTemplate, UserToken
@@ -44,6 +45,9 @@ __all__ = [
     "CatalogItem",
     "Category",
     "CompanySettings",
+    "CopilotAgentRun",
+    "CopilotDocument",
+    "CopilotUsage",
     "CostCentre",
     "Currency",
     "Delivery",
