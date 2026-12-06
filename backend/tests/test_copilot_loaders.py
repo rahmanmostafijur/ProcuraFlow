@@ -3,7 +3,8 @@
 import pytest
 
 from app.copilot import loaders
-from app.copilot.loaders import IngestionError, parse_document, split_documents
+from app.copilot.ingest_types import IngestionError
+from app.copilot.loaders import parse_document, split_documents
 from app.core.file_types import ATTACHMENT_KINDS, COPILOT_KINDS, KINDS, PDF, TXT, detect_file_type
 from tests.copilot_helpers import ACME_CONTRACT_PAGES, make_pdf
 

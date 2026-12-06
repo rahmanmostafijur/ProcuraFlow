@@ -14,8 +14,8 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.copilot.ingest_types import Chunk, IngestionError
 from app.copilot.interfaces import EmbeddingModel, ProviderError, TransientProviderError, VectorRecord, VectorStore
-from app.copilot.loaders import Chunk, IngestionError, parse_document, split_documents
 from app.copilot.namespace import vector_namespace
 from app.core.config import Settings
 from app.models.copilot import CopilotDocument
@@ -51,6 +51,9 @@ async def _begin(session: AsyncSession, document_id: int) -> tuple[CopilotDocume
 
 
 async def _chunks_of(storage: StorageBackend, document: CopilotDocument, settings: Settings) -> list[Chunk]:
+    # pypdf and the LangChain splitters take most of a second to import, so they load with the first document.
+    from app.copilot.loaders import parse_document, split_documents  # noqa: PLC0415
+
     data = await storage.read(document.storage_key)
     # Parsing is CPU-bound and can be slow on a large PDF, so it stays off the event loop.
     pages = await asyncio.to_thread(

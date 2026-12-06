@@ -8,12 +8,12 @@ risked, and every refusal is an ``IngestionError`` whose message is safe to show
 
 import io
 import logging
-from dataclasses import dataclass
 
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 
+from app.copilot.ingest_types import Chunk, IngestionError
 from app.copilot.text import clean_untrusted
 from app.core.file_types import KINDS, PDF, TXT
 
@@ -21,17 +21,6 @@ logger = logging.getLogger(__name__)
 
 # More text than this from one file is treated as a decompression or content bomb, not a contract.
 MAX_EXTRACTED_CHARACTERS = 3_000_000
-
-
-class IngestionError(Exception):
-    """A file that cannot be indexed. The message is written for the person who uploaded it."""
-
-
-@dataclass(frozen=True)
-class Chunk:
-    text: str
-    page: int | None
-    index: int
 
 
 def parse_document(data: bytes, content_type: str, *, max_pages: int) -> list[Document]:
