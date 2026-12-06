@@ -123,13 +123,14 @@ async def build_recommendation(db: AsyncSession, request: PurchaseRequest) -> Re
     facts = await load_facts(db, request)
     orders, issues = choose_orders(facts)
     total = sum((order.total for order in orders), Decimal(0))
+    estimated = quantize_money(facts.estimated_total, facts.minor_units)
     return Recommendation(
         request_number=facts.request_number,
         currency_code=facts.currency_code,
         orders=orders,
         total=total,
-        estimated_total=facts.estimated_total,
-        saving=facts.estimated_total - total if orders else Decimal(0),
+        estimated_total=estimated,
+        saving=estimated - total if orders else Decimal(0),
         budget=await check_budget(db, facts, total),
         issues=issues,
     )
