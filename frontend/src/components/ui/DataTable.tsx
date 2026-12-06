@@ -143,7 +143,7 @@ export function DataTable<T>({
 
   const hasFilters = Object.values(filters).some(Boolean);
   const colSpan = visibleColumns.length + (selectable ? 1 : 0);
-  const cellPadding = density === "compact" ? "px-4 py-1.5" : "px-4 py-3";
+  const cellPadding = density === "compact" ? "px-3 py-1.5 sm:px-4" : "px-4 py-3";
   const toolbar = showColumnMenu || showDensityToggle;
 
   if (error) {

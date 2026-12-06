@@ -171,4 +171,15 @@ describe("ApprovalsPage", () => {
       expect(screen.getByRole("button", { name: `Reject ${label}` })).toBeInTheDocument();
     }
   });
+
+  it("keeps the decision column pinned and the minor columns off a phone-width table", async () => {
+    serve();
+    renderWithProviders(<ApprovalsPage />);
+    await screen.findByText("Laptops for new hires");
+
+    expect(screen.getByRole("columnheader", { name: "Decision" })).toHaveClass("sticky", "right-0");
+    for (const name of ["Type", "Requester", "Step", "Submitted"]) {
+      expect(screen.getByRole("columnheader", { name: new RegExp(name), hidden: true })).toHaveClass("hidden");
+    }
+  });
 });

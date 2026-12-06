@@ -66,7 +66,12 @@ export function DataTableHead<T>({
               : "none"
             : undefined;
           return (
-            <th key={id} scope="col" aria-sort={ariaSort} className={cn(th, column.isAmount && "text-right")}>
+            <th
+              key={id}
+              scope="col"
+              aria-sort={ariaSort}
+              className={cn(th, column.isAmount && "text-right", column.headerClassName)}
+            >
               {isSortable(column) ? (
                 <button
                   type="button"
