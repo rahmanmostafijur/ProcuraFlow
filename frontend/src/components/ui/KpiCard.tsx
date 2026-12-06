@@ -68,7 +68,7 @@ export function KpiCard({
         </div>
       ) : (
         <>
-          <p data-kpi title={exactValue} className="text-display-md text-text-primary">
+          <p data-kpi title={exactValue} className="text-stat text-text-primary">
             {value}
             {exactValue && <span className="sr-only"> ({exactValue})</span>}
           </p>

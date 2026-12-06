@@ -46,7 +46,7 @@ export function PageHeader({ title, description, breadcrumbs, primaryAction, sec
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-display-md text-text-primary">{title}</h1>
+          <h1 className="text-page-title text-text-primary">{title}</h1>
           {description && <p className="mt-1 text-body text-text-secondary">{description}</p>}
         </div>
         {(primaryAction || secondaryActions) && (

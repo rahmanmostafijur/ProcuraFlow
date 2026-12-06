@@ -34,7 +34,7 @@ export function PipelineStrip({ summary }: { summary: DashboardSummary }) {
               className="flex-1 rounded-control border border-border bg-bg px-4 py-3 transition-colors duration-fast hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <p className="text-caption uppercase text-text-secondary">{stage.label}</p>
-              <p className="text-display-sm tabular-nums text-text-primary">{formatNumber(stage.value)}</p>
+              <p className="text-stat tabular-nums text-text-primary">{formatNumber(stage.value)}</p>
             </Link>
             {index < stages.length - 1 && (
               <ArrowRight aria-hidden="true" className="hidden h-4 w-4 shrink-0 text-text-muted sm:block" />

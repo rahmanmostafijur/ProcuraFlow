@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
 import "@fontsource-variable/jetbrains-mono";
-import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/inter";
 
 import { App } from "./App";
 import { ToastProvider } from "@/components/ui/ToastProvider";
