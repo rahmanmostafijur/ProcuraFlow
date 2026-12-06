@@ -16,6 +16,14 @@ const FORCED_HOVER: Record<ButtonVariant, string> = {
   ghost: "bg-bg text-text-primary",
 };
 
+// Same for the pressed look (the active: classes in button-styles.ts).
+const FORCED_ACTIVE: Record<ButtonVariant, string> = {
+  primary: "bg-brand-hover brightness-95",
+  secondary: "bg-border",
+  danger: "opacity-80",
+  ghost: "bg-border text-text-primary",
+};
+
 function VariantRow({ variant }: { variant: ButtonVariant }) {
   return (
     <StateRow>
@@ -24,6 +32,11 @@ function VariantRow({ variant }: { variant: ButtonVariant }) {
       </StateCell>
       <StateCell label="Hover (forced)">
         <Button variant={variant} className={FORCED_HOVER[variant]}>
+          Label
+        </Button>
+      </StateCell>
+      <StateCell label="Pressed (forced)">
+        <Button variant={variant} className={FORCED_ACTIVE[variant]}>
           Label
         </Button>
       </StateCell>
@@ -81,6 +94,13 @@ export function ButtonsSection() {
                 <IconButton
                   aria-label="Download hovered"
                   className="bg-bg text-text-primary"
+                  icon={<Download className="h-4 w-4" />}
+                />
+              </StateCell>
+              <StateCell label="Pressed (forced)">
+                <IconButton
+                  aria-label="Download pressed"
+                  className="bg-border text-text-primary"
                   icon={<Download className="h-4 w-4" />}
                 />
               </StateCell>

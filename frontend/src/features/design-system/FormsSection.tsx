@@ -22,6 +22,9 @@ function TextFields() {
       <FormField label="Default" hint="Helper text sits under the field">
         <Input placeholder="Supplier name" />
       </FormField>
+      <FormField label="Hover (forced)">
+        <Input className="border-text-secondary" defaultValue="Acme Supplies" />
+      </FormField>
       <FormField label="Focus (forced)">
         <Input className={FORCED_FOCUS} defaultValue="Acme Supplies" />
       </FormField>

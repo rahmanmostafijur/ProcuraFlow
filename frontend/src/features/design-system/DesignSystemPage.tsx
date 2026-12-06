@@ -11,6 +11,7 @@ import { ChartsSection } from "./ChartsSection";
 import { DataSection } from "./DataSection";
 import { DocumentSection } from "./DocumentSection";
 import { FeedbackSection } from "./FeedbackSection";
+import { FoundationsSection } from "./FoundationsSection";
 import { FormsSection } from "./FormsSection";
 import { mockSearch } from "./mock-data";
 import { NavigationSection } from "./NavigationSection";
@@ -21,6 +22,7 @@ import { TableOfContents, type TocEntry } from "./showcase";
 const DESIGN_SYSTEM_MARKER = "pf-design-system-marker-7f3a9c";
 
 const SECTIONS: TocEntry[] = [
+  { id: "foundations", label: "Colour, type, shape" },
   { id: "buttons", label: "Buttons" },
   { id: "forms", label: "Form controls" },
   { id: "data", label: "Status, KPIs, data table" },
@@ -113,6 +115,7 @@ export function DesignSystemPage() {
             <div className="lg:hidden">
               <TableOfContents entries={SECTIONS} />
             </div>
+            <FoundationsSection />
             <ButtonsSection />
             <FormsSection />
             <DataSection />
