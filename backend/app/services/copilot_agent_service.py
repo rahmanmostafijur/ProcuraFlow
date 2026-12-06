@@ -10,7 +10,7 @@ import logging
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -30,24 +30,23 @@ from app.models.purchase_request import PurchaseRequest, PurchaseRequestLine
 from app.models.role import Role
 from app.models.user import User
 from app.schemas.copilot_agent import AgentRunRead
-from app.schemas.person import PersonRead
 from app.services import copilot_usage_service as usage
 from app.services.audit_service import record_audit_event
+from app.services.copilot_agent_runner import (
+    compiled_graph,
+    config_for,
+    continue_graph,
+    make_context,
+    make_decision,
+)
+from app.services.copilot_agent_views import APPROVE_PERMISSION, STATUS_AWAITING, to_read
 from app.services.purchase_request_service import READ_ALL_PERMISSION, get_request
-
-if TYPE_CHECKING:
-    from langchain_core.runnables import RunnableConfig
-    from langgraph.graph.state import CompiledStateGraph
-
-    from app.copilot.agent.graph import AgentContext, AgentState
 
 logger = logging.getLogger(__name__)
 
 KIND_AGENT_RUN = "agent_run"
 STATUS_RUNNING = "running"
-STATUS_AWAITING = "awaiting_approval"
 LIST_LIMIT = 100
-APPROVE_PERMISSION = "po:create"
 # A run is prepared within a minute or two; one still 'running' after this is orphaned (the process died).
 STALE_RUNNING = timedelta(minutes=10)
 
@@ -62,94 +61,6 @@ MSG_ORDERS_FAILED = "The purchase orders could not be created. Nothing was chang
 
 def _error(code: int, message: str) -> HTTPException:
     return HTTPException(status_code=code, detail=message)
-
-
-# LangGraph and LangChain take about two seconds to import, so they are loaded when the first agent call needs them and
-# an installation with the Copilot off never pays for them.
-
-
-def _config_for(run_id: int, thread_id: str) -> "RunnableConfig":
-    return {"configurable": {"thread_id": thread_id}, "metadata": {"run_id": run_id}}
-
-
-def _decision(*, approved: bool, user: User, comment: str | None) -> dict[str, Any]:
-    """What the paused graph is resumed with."""
-    return {"approved": approved, "user_id": user.id, "comment": comment}
-
-
-async def _continue_graph(
-    saver: Any, run: CopilotAgentRun, context: "AgentContext", decision: dict[str, Any]
-) -> dict[str, Any]:
-    """Give the paused graph a person's decision and run it to its end.
-
-    Normally the graph waits inside ``await_approval`` and is resumed. If an earlier approval was recorded and then
-    failed while creating the orders, the graph waits at ``create_orders`` instead and no interrupt is pending, so the
-    new decision replaces the old one and the graph carries on from there.
-    """
-    from langgraph.types import Command  # noqa: PLC0415
-
-    graph = _graph(saver)
-    config = _config_for(run.id, run.thread_id)
-    snapshot = await graph.aget_state(config)
-    if "create_orders" in snapshot.next:
-        await graph.aupdate_state(config, {"decision": decision}, as_node="await_approval")
-        values: dict[str, Any] = await graph.ainvoke(None, config, context=context)
-    else:
-        values = await graph.ainvoke(Command(resume=decision), config, context=context)
-    return values
-
-
-def _graph(saver: Any) -> "CompiledStateGraph[AgentState, AgentContext, AgentState, AgentState]":
-    from app.copilot.agent.graph import build_graph  # noqa: PLC0415
-
-    return build_graph(saver)
-
-
-def _context(db: AsyncSession, providers: Providers, settings: Settings, actor: User) -> "AgentContext":
-    from app.copilot.agent.graph import AgentContext  # noqa: PLC0415
-
-    return AgentContext(db=db, providers=providers, settings=settings, actor=actor)
-
-
-def _can_approve(run: CopilotAgentRun, payload: RunPayload | None, viewer: User) -> bool:
-    return (
-        run.status == STATUS_AWAITING
-        and payload is not None
-        and payload.recommendation.can_order
-        and run.created_by != viewer.id
-        and has_permission(viewer, APPROVE_PERMISSION)
-    )
-
-
-async def _person(db: AsyncSession, user_id: int | None) -> PersonRead | None:
-    user = await db.get(User, user_id) if user_id is not None else None
-    return PersonRead(id=user.id, full_name=user.full_name) if user is not None else None
-
-
-async def _to_read(
-    db: AsyncSession, run: CopilotAgentRun, request: PurchaseRequest, viewer: User, *, already_open: bool = False
-) -> AgentRunRead:
-    payload = RunPayload.model_validate(run.recommendation) if run.recommendation else None
-    creator = await _person(db, run.created_by)
-    assert creator is not None  # noqa: S101 - created_by is a foreign key to users
-    return AgentRunRead(
-        id=run.id,
-        purchase_request_id=run.purchase_request_id,
-        request_number=request.request_number,
-        request_title=request.title,
-        status=run.status,
-        recommendation=payload.recommendation if payload else None,
-        explanation=payload.explanation if payload else None,
-        created_by=creator,
-        decided_by=await _person(db, run.decided_by),
-        decided_at=run.decided_at,
-        decision_comment=run.decision_comment,
-        purchase_order_ids=run.purchase_order_ids or [],
-        error_message=run.error_message,
-        created_at=run.created_at,
-        can_approve=_can_approve(run, payload, viewer),
-        already_open=already_open,
-    )
 
 
 async def _ordered_by(db: AsyncSession, request_id: int) -> set[int]:
@@ -191,7 +102,7 @@ async def _load_run(
 
 async def get_run(db: AsyncSession, user: User, run_id: int) -> AgentRunRead:
     run, request = await _load_run(db, run_id, user)
-    return await _to_read(db, run, request, user)
+    return await to_read(db, run, request, user)
 
 
 async def list_runs(
@@ -211,7 +122,7 @@ async def list_runs(
     if status_filter is not None:
         stmt = stmt.where(CopilotAgentRun.status == status_filter)
     rows = (await db.execute(stmt)).all()
-    return [await _to_read(db, run, request, user) for run, request in rows]
+    return [await to_read(db, run, request, user) for run, request in rows]
 
 
 async def _fresh_user(db: AsyncSession, user_id: int) -> User:
@@ -260,7 +171,7 @@ async def start_run(
         await _fail_run(db, existing.id, user_id, MSG_RUN_ORPHANED, action="expired")
         existing = None
     if existing is not None:
-        return await _to_read(db, existing, request, user, already_open=True), False
+        return await to_read(db, existing, request, user, already_open=True), False
     await usage.enforce_rate_limit(db, settings, user_id, KIND_AGENT_RUN)
 
     run = CopilotAgentRun(
@@ -276,7 +187,7 @@ async def start_run(
             raise
         user = await _fresh_user(db, user_id)
         request = await get_request(db, request_id, user)
-        return await _to_read(db, raced, request, user, already_open=True), False
+        return await to_read(db, raced, request, user, already_open=True), False
     await record_audit_event(
         db,
         user_id=user_id,
@@ -291,7 +202,7 @@ async def start_run(
     # The preparation may have rolled back, which expires the user and the request; read them again.
     user = await _fresh_user(db, user_id)
     run, request = await _load_run(db, run_id, user)
-    return await _to_read(db, run, request, user), True
+    return await to_read(db, run, request, user), True
 
 
 async def _prepare_recommendation(
@@ -307,10 +218,10 @@ async def _prepare_recommendation(
     """Run the graph up to the human decision and store what it found; any failure ends the run as failed."""
     started = time.perf_counter()
     user_id = user.id
-    context = _context(db, providers, settings, user)
+    context = make_context(db, providers, settings, user)
     try:
-        values = await _graph(saver).ainvoke(
-            {"run_id": run_id, "request_id": request_id}, _config_for(run_id, thread_id), context=context
+        values = await compiled_graph(saver).ainvoke(
+            {"run_id": run_id, "request_id": request_id}, config_for(run_id, thread_id), context=context
         )
         payload = RunPayload.model_validate(
             {"recommendation": values["recommendation"], "explanation": values["explanation"]}
@@ -412,7 +323,7 @@ async def approve_run(
     run, request = await _load_run(db, run_id, user)
     run.purchase_order_ids = order_ids
     await db.commit()
-    return await _to_read(db, run, request, user)
+    return await to_read(db, run, request, user)
 
 
 async def _resume_and_order(
@@ -427,9 +338,9 @@ async def _resume_and_order(
     """Resume the graph with the approval; its last node creates the draft orders and commits this transaction."""
     run_id, request_id = run.id, run.purchase_request_id
     already_ordered = await _ordered_by(db, request_id)
-    context = _context(db, providers, settings, user)
+    context = make_context(db, providers, settings, user)
     try:
-        result = await _continue_graph(saver, run, context, _decision(approved=True, user=user, comment=comment))
+        result = await continue_graph(saver, run, context, make_decision(approved=True, user=user, comment=comment))
     except HTTPException:
         await db.rollback()
         raise
@@ -472,7 +383,7 @@ async def reject_run(
     )
     await db.commit()
     await _finish_graph(db, providers, settings, saver, user, run, comment)
-    return await _to_read(db, run, request, user)
+    return await to_read(db, run, request, user)
 
 
 async def _finish_graph(
@@ -485,8 +396,8 @@ async def _finish_graph(
     comment: str | None,
 ) -> None:
     """Let the graph end cleanly after a rejection. The rejection already stands, so a failure here is only logged."""
-    context = _context(db, providers, settings, user)
+    context = make_context(db, providers, settings, user)
     try:
-        await _continue_graph(saver, run, context, _decision(approved=False, user=user, comment=comment))
+        await continue_graph(saver, run, context, make_decision(approved=False, user=user, comment=comment))
     except Exception:
         logger.warning("copilot agent run %s: the graph could not be closed after the rejection", run.id, exc_info=True)
