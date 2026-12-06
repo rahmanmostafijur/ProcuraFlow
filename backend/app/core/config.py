@@ -136,6 +136,8 @@ class Settings(BaseSettings):
     copilot_max_document_pages: int = Field(default=300, ge=1)
     # A PDF that takes longer than this to read is killed and its document marked failed.
     copilot_pdf_timeout_seconds: int = Field(default=60, ge=1, le=600)
+    # Graph state of finished agent runs is pruned by `python -m app.cli.copilot_maintenance` after this many days.
+    copilot_checkpoint_retention_days: int = Field(default=30, ge=1)
     copilot_max_question_chars: int = Field(default=1000, ge=20, le=4000)
     # Per user, counted from the usage table so every instance shares them.
     copilot_ask_limit_per_hour: int = Field(default=30, ge=1)

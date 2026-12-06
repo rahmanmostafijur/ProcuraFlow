@@ -268,6 +268,44 @@ async def request_retry(db: AsyncSession, actor: User, document_id: int) -> Copi
     return await _read_model(db, document)
 
 
+async def stalled_document_ids(db: AsyncSession, limit: int) -> list[int]:
+    """Documents whose indexing has shown no sign of life for ``STALE_INDEXING`` and that have attempts left, oldest
+    first."""
+    cutoff = datetime.now(UTC) - STALE_INDEXING
+    rows = await db.scalars(
+        select(CopilotDocument.id)
+        .where(
+            CopilotDocument.status.in_(("pending", "indexing")),
+            CopilotDocument.updated_at < cutoff,
+            CopilotDocument.attempts < MAX_ATTEMPTS,
+        )
+        .order_by(CopilotDocument.updated_at, CopilotDocument.id)
+        .limit(limit)
+    )
+    return list(rows)
+
+
+async def requeue_if_stale(db: AsyncSession, document_id: int) -> int | None:
+    """Put a stalled document back in the queue on behalf of the system. Returns the uploader's id (the person the
+    indexing is accounted to) when it was queued, or None when it is no longer stalled (someone got there first)."""
+    document = await _locked(db, document_id)
+    if not _is_stale(document, datetime.now(UTC)) or document.attempts >= MAX_ATTEMPTS:
+        return None
+    document.status = "pending"
+    document.error_message = None
+    uploader = document.uploaded_by
+    await record_audit_event(
+        db,
+        user_id=None,
+        action="copilot_document_retry_requested",
+        entity_type="copilot_document",
+        entity_id=document.id,
+        extra_data={"attempts": document.attempts, "automatic": True},
+    )
+    await db.commit()
+    return uploader
+
+
 async def delete_document(
     db: AsyncSession, storage: StorageBackend, vectors: VectorStore, settings: Settings, actor: User, document_id: int
 ) -> None:
