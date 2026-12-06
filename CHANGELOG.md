@@ -50,6 +50,15 @@ All notable changes to ProcuraFlow are recorded here. The format follows
   `pydantic` moves from 2.10.3 to 2.10.6, the oldest release `langchain-aws` accepts.
 - One additive migration, `b7d2f4a6c8e0`: `copilot_documents`, `copilot_agent_runs` and `copilot_usage`.
 
+### Changed
+
+- **Frontend redesign, stage 1 (foundation).** The brand moves from emerald to teal in light and dark; green is kept for
+  status only. Inter (variable, `@fontsource-variable/inter`, pinned) replaces Plus Jakarta Sans. Base controls, cards,
+  dialogs, the data table and the command palette are restyled (flat bordered cards, one soft menu shadow, 120 to 200 ms
+  motion that is fully off under reduced motion), and every record status, including Copilot runs and documents, has a
+  chip with a word. `npm run check:contrast` now checks 114 pairings. No backend, permission or API change. Notes:
+  `docs/redesign/STAGE-NOTES.md`.
+
 ## [1.0.0] - release date to be set when the release check passes
 
 Version 1.0.0 turns the earlier procurement, inventory and delivery tool into a complete, self-hosted procure-to-pay
