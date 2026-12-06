@@ -151,3 +151,45 @@ async def test_a_pdf_that_times_out_is_marked_failed_with_a_retryable_reason(
     assert row is not None
     await db_session.refresh(row)
     assert (retried.status_code, row.status) == (200, "ready")
+
+
+async def test_the_child_process_gets_none_of_the_servers_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("JWT_SECRET_KEY", "DATABASE_URL", "COPILOT_PINECONE_API_KEY", "AWS_SECRET_ACCESS_KEY"):
+        monkeypatch.setenv(name, "value-that-must-not-leak")
+    passed: dict[str, Any] = {}
+    real = subprocess.Popen
+
+    def spy(*args: Any, **kwargs: Any) -> subprocess.Popen[bytes]:
+        passed.update(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", spy)
+
+    await _isolated(make_pdf(ACME_CONTRACT_PAGES))
+
+    environment = passed["env"]
+    assert environment, "an explicit, minimal environment must be passed, not the server's own"
+    assert not [name for name in environment if name.endswith(("KEY", "URL")) or name.startswith(("AWS", "COPILOT"))]
+    assert "value-that-must-not-leak" not in environment.values()
+
+
+async def test_only_a_few_pdfs_are_read_at_once_so_hostile_files_cannot_use_every_thread(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    running = 0
+    most = 0
+
+    def slow_read(data: bytes, max_pages: int, max_characters: int, timeout_seconds: int) -> bytes:
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        time.sleep(0.2)
+        running -= 1
+        return b'{"pages": [[1, "text"]]}'
+
+    monkeypatch.setattr(pdf_isolation, "_run_worker", slow_read)
+
+    pages = await asyncio.gather(*(_isolated(b"%PDF-1.4 " + bytes([n])) for n in range(8)))
+
+    assert [len(one) for one in pages] == [1] * 8
+    assert most <= pdf_isolation.MAX_PARALLEL_PARSES
