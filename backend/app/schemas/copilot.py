@@ -51,3 +51,13 @@ class AnswerRead(BaseModel):
     # False when the Copilot does not know: nothing relevant was found, or no answer could be tied to a source.
     grounded: bool
     citations: list[CitationRead]
+
+
+class CopilotStatusRead(BaseModel):
+    """What the signed-in person can do with the Copilot, so the app shows only what will work."""
+
+    enabled: bool
+    can_ask: bool
+    can_manage_documents: bool
+    can_run_agent: bool
+    can_approve_agent: bool

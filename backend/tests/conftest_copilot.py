@@ -5,18 +5,21 @@ nothing here can reach AWS or Pinecone. The settings are tuned so small syntheti
 the hashed-word fake embedding clears the relevance floor.
 """
 
-from collections.abc import Callable, Iterator, Sequence
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Sequence
 from dataclasses import dataclass
 
 import pytest
+import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.copilot.checkpointer import Checkpointing, close_checkpointing, get_checkpointer, open_checkpointing
 from app.copilot.deps import get_copilot_settings, get_session_factory
 from app.copilot.fakes import FakeChatModel, HashEmbeddingModel, InMemoryVectorStore
 from app.copilot.interfaces import EmbeddingBatch
 from app.copilot.namespace import vector_namespace
 from app.copilot.providers import Providers, get_providers
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.main import app
 
 TEST_SECRET = "test-only-secret-key-0123456789abcdef0123456789abcdef"
@@ -115,3 +118,50 @@ def copilot_factory(session_factory: async_sessionmaker[AsyncSession]) -> Iterat
 def copilot(copilot_factory: CopilotFactory) -> CopilotEnv:
     """The Copilot switched on with default test settings."""
     return copilot_factory()
+
+
+@pytest.fixture(scope="session")
+def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
+    """psycopg's async mode, which the agent's checkpointer uses, needs a selector event loop on Windows, where the
+    default is the proactor loop. asyncpg and the rest of the suite run on either."""
+    policy = getattr(asyncio, "WindowsSelectorEventLoopPolicy", asyncio.DefaultEventLoopPolicy)
+    return policy()  # type: ignore[no-any-return,unused-ignore]
+
+
+@dataclass
+class AgentEnv:
+    """A Copilot environment plus a real PostgreSQL checkpointer on the test database."""
+
+    copilot: CopilotEnv
+    checkpointing: Checkpointing
+
+    async def restart(self) -> None:
+        """Close the checkpointer's connections and open new ones, as a server restart would."""
+        await close_checkpointing(self.checkpointing)
+        self.checkpointing = await open_checkpointing(get_settings().test_database_url)
+
+
+AgentFactory = Callable[..., Awaitable[AgentEnv]]
+
+
+@pytest_asyncio.fixture
+async def agent_factory(copilot_factory: CopilotFactory) -> AsyncIterator[AgentFactory]:
+    """Like ``copilot_factory``, and the agent's graph state is kept in the test database. Needs the selector event
+    loop on Windows: the test module provides it through ``event_loop_policy``."""
+    created: list[AgentEnv] = []
+
+    async def install(**overrides: object) -> AgentEnv:
+        env = AgentEnv(copilot_factory(**overrides), await open_checkpointing(get_settings().test_database_url))
+        app.dependency_overrides[get_checkpointer] = lambda: env.checkpointing.saver
+        created.append(env)
+        return env
+
+    yield install
+    app.dependency_overrides.pop(get_checkpointer, None)
+    for env in created:
+        await close_checkpointing(env.checkpointing)
+
+
+@pytest_asyncio.fixture
+async def agent(agent_factory: AgentFactory) -> AgentEnv:
+    return await agent_factory()

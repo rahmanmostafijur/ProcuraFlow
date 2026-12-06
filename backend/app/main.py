@@ -1,7 +1,11 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.copilot.checkpointer import shutdown_checkpointer
 from app.core.config import get_settings
 from app.core.demo_guard import demo_guard
 from app.core.proxy import TrustedProxyMiddleware
@@ -16,6 +20,7 @@ from app.routers import (
     catalog,
     categories,
     company_settings,
+    copilot_agent,
     copilot_documents,
     copilot_qa,
     currencies,
@@ -50,8 +55,16 @@ from app.routers import (
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    # Closes the Copilot agent's connection pool if one was ever opened; a no-op with the Copilot off.
+    await shutdown_checkpointer()
+
+
 # One application-wide guard for the public demo (a no-op unless DEMO_MODE is on); see app/core/demo_guard.py.
-app = FastAPI(title="ProcuraFlow API", version="1.0.0", dependencies=[Depends(demo_guard)])
+app = FastAPI(title="ProcuraFlow API", version="1.0.0", dependencies=[Depends(demo_guard)], lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -123,4 +136,6 @@ app.include_router(gdpr.router, prefix=API_PREFIX)
 app.include_router(search.router, prefix=API_PREFIX)
 # Every Copilot route answers 404 unless COPILOT_ENABLED is true (app/copilot/deps.py).
 app.include_router(copilot_documents.router, prefix=API_PREFIX)
+app.include_router(copilot_qa.status_router, prefix=API_PREFIX)
 app.include_router(copilot_qa.router, prefix=API_PREFIX)
+app.include_router(copilot_agent.router, prefix=API_PREFIX)
