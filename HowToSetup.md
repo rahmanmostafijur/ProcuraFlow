@@ -61,6 +61,7 @@ Settings you must understand before going beyond your own machine:
 | `SMTP_HOST` and related | Without `SMTP_HOST`, emails are queued in the outbox and logged, not sent. |
 | `SEED_DEMO_DATA` | Sample suppliers and products. Off in staging and production unless you set it. |
 | Database password | Outside development and test the password in `DATABASE_URL` (and `MIGRATION_DATABASE_URL`) must exist, be at least 8 characters and not a common default (`procuraflow`, `postgres`, `password`, `admin`, ...), or the API refuses to start. With Compose this is `POSTGRES_PASSWORD`. |
+| `COPILOT_ENABLED` and the other `COPILOT_*` settings | Optional document questions and purchasing recommendations, **off by default**. With `COPILOT_ENABLED=true` and the default `aws` provider the API refuses to start unless `COPILOT_CHAT_MODEL_ID`, `COPILOT_EMBEDDING_MODEL_ID`, `COPILOT_PINECONE_API_KEY` and `COPILOT_PINECONE_INDEX_NAME` are set. AWS credentials come from the standard AWS chain (a role, or `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`), not from these settings. Full setup: [docs/copilot/SETUP.md](docs/copilot/SETUP.md). |
 | `DEMO_MODE`, `ALLOW_DEMO_IN_PRODUCTION`, `DEMO_PASSWORD` | Public demo: sign in as a role without a password, destructive admin actions blocked, email only logged. **Never on an installation with real data.** `DEMO_MODE=true` with `ENVIRONMENT=production` is refused unless `ALLOW_DEMO_IN_PRODUCTION=true`. `DEMO_PASSWORD` (12 or more characters) is optional; unset, it is derived from `JWT_SECRET_KEY`. |
 
 Never commit a real `.env` (it is git-ignored) and never paste secrets into issues or screenshots.
@@ -411,6 +412,8 @@ docker run --rm -p 8000:8000 -e ENVIRONMENT=production \
 | `localhost` is very slow on Windows | Use `127.0.0.1` in database URLs. |
 | `pytest` cannot connect | `TEST_DATABASE_URL` missing or the test database does not exist (section 5). |
 | `alembic upgrade head` hangs behind a pooler | Set `MIGRATION_DATABASE_URL` to the direct connection string. |
+| The API refuses to start with `COPILOT_ENABLED=true with COPILOT_PROVIDER=aws needs these settings` | Fill the four named settings, or unset `COPILOT_ENABLED`. For development without AWS use `COPILOT_PROVIDER=fake` with `ENVIRONMENT=development` (canned answers, nothing leaves the machine). |
+| The Copilot answers 502 or 503, or purchasing runs fail | See the troubleshooting table in [docs/copilot/SETUP.md](docs/copilot/SETUP.md); the server log holds the provider's error code. |
 | Emails never arrive | `SMTP_HOST` is unset (messages are only logged), or the SMTP settings are wrong. Check the `email_outbox` table for the last error and run `python -m app.cli.send_emails`. |
 | Port 80 or 443 already in use | Another web server runs on the host. Stop it or change the published ports in the compose file (certificate issuance needs 80 and 443 reachable from the internet). |
 | Caddy cannot bind ports as a non-root user | The Caddy image grants the binary the capability to bind low ports; if your runtime drops it, add `cap_add: [NET_BIND_SERVICE]` to the `caddy` service. Not verified on every runtime. |

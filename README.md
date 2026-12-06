@@ -51,6 +51,17 @@ one-time licence with no monthly fee and full source code (see [Licence](#licenc
 - One service computes every business figure; the dashboard, reports and badges call the same functions and tests prove
   they agree. See [docs/metrics.md](docs/metrics.md).
 
+**Procurement Copilot (optional, off by default)**
+- Ask questions about uploaded contracts, price lists and policies (PDF or text). Every answer cites the document and
+  page it came from, and says it does not know when nothing relevant is found. Who may read a document is decided per
+  document, and supplier portal accounts have no access.
+- A purchasing agent for approved requests: it compares current catalog prices, suppliers and the budget, proposes
+  what to buy from whom and why, then **waits for a different person to approve**. Only that approval creates draft
+  purchase orders, through the existing request conversion. Prices, totals and budget figures are computed from the
+  database, never by the model; document text is treated as data and cannot trigger an action.
+- Uses LangChain and LangGraph with Amazon Bedrock and Pinecone. Setup, least-privilege IAM and a budget alert are in
+  [docs/copilot/SETUP.md](docs/copilot/SETUP.md). With `COPILOT_ENABLED` unset the application behaves exactly as before.
+
 **Landing page and demo**
 - A public landing page at `/` and a demo mode (`DEMO_MODE=true`): one-click sign-in for every role, including a
   supplier, destructive admin actions blocked, email logged and never sent. `python -m app.cli.demo_reset` rebuilds a
@@ -65,6 +76,7 @@ flowchart LR
     API --> DB[("PostgreSQL 16")]
     API --> Files["File storage<br/>local volume or S3-compatible"]
     API -->|"SMTP (optional)"| Mail["Mail server"]
+    API -.->|"Copilot (optional, off by default)"| AI["Amazon Bedrock<br/>Pinecone"]
     Cron["cron: daily jobs,<br/>email retry, backups"] --> API
     Cron --> DB
 ```
@@ -90,6 +102,7 @@ caller's scope answers 404, so identifiers cannot be probed.
 | API | Python 3.12, FastAPI, async SQLAlchemy 2 with asyncpg, Pydantic v2, Alembic, PyJWT, passlib/bcrypt, ReportLab, Pillow, Jinja2 (sandboxed email templates) |
 | Database | PostgreSQL 16 (money as `Numeric`, `Decimal` in code) |
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS 3 with design tokens, TanStack Query, React Router, React Hook Form with Zod, Recharts |
+| Copilot (optional) | LangChain, LangGraph with a PostgreSQL checkpoint store, Amazon Bedrock through `langchain-aws`, Pinecone, pypdf |
 | Tests and checks | pytest, pytest-asyncio, httpx; Vitest and Testing Library; ruff, strict mypy, ESLint, Prettier, `tsc` |
 | Deployment | Docker Compose with Caddy (automatic HTTPS), or Render + Neon + Vercel |
 
@@ -142,6 +155,9 @@ Every setting is listed, with comments and safe placeholders, in [.env.example](
   seed refuses a default or short (under 12 characters) admin password.
 - Never commit a real `.env`. Generate secrets with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 - Demo sample data (`SEED_DEMO_DATA`) is for demonstrations; a real installation does not need it.
+- The Copilot is off unless `COPILOT_ENABLED=true`. Enabling it with the AWS provider requires the model IDs and the
+  Pinecone settings, or the API refuses to start; AWS credentials come from the standard AWS chain, never from the
+  `COPILOT_*` settings. See [docs/copilot/SETUP.md](docs/copilot/SETUP.md).
 
 ## Screenshots
 
@@ -214,6 +230,7 @@ frontend build on every push and pull request.
 | [docs/HANDOVER.md](docs/HANDOVER.md) | Runbook for delivering it to a company: trial install, delivery day, acceptance script, roles, upkeep, hand-over list |
 | [.env.example](.env.example) | Every setting with comments and safe placeholders |
 | [docs/metrics.md](docs/metrics.md) | Definition, formula, source tables and screens for every number |
+| [docs/copilot/SETUP.md](docs/copilot/SETUP.md) | Procurement Copilot: AWS and Pinecone setup, least-privilege IAM, budget alert, smoke check, operation. Also `PLAN.md`, `ADR-001-copilot-architecture.md` and `REPORT.md` in that folder |
 | [docs/sizing.md](docs/sizing.md) | Server sizing, monthly cost ranges, storage growth |
 | [AGENTS.md](AGENTS.md) | Build, test and convention guide for contributors and automated tools |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |
