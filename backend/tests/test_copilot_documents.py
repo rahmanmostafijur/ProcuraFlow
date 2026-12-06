@@ -37,7 +37,9 @@ async def _upload(
 
 
 async def _audit_actions(db: AsyncSession) -> list[str]:
-    rows = await db.execute(select(AuditLog.action).where(AuditLog.entity_type == "copilot_document"))
+    rows = await db.execute(
+        select(AuditLog.action).where(AuditLog.entity_type == "copilot_document").order_by(AuditLog.id)
+    )
     return [row[0] for row in rows]
 
 
@@ -145,6 +147,41 @@ async def test_the_same_file_uploaded_twice_is_stored_and_embedded_once(
     assert copilot.embeddings.documents_embedded == embedded_after_first
     assert copilot.stored_ids() == ids_after_first
     assert len((await db_session.scalars(select(CopilotDocument))).all()) == 1
+
+
+async def test_uploading_a_known_file_with_other_visibility_is_refused_instead_of_silently_ignored(
+    client: AsyncClient, auth_headers: AuthHeaders, copilot: CopilotEnv, db_session: AsyncSession
+) -> None:
+    manager = await auth_headers("procurement_manager")
+    first = await _upload(client, manager)
+
+    restricted = await _upload(client, manager, required_permission="finance:manage")
+
+    assert first.status_code == 201
+    assert restricted.status_code == 409
+    assert "different visibility" in restricted.json()["detail"]
+    stored = (await db_session.scalars(select(CopilotDocument))).all()
+    assert [document.required_permission for document in stored] == [None]
+
+
+async def test_a_document_left_pending_by_a_restart_can_be_retried_once_it_is_stale(
+    client: AsyncClient, auth_headers: AuthHeaders, copilot: CopilotEnv, db_session: AsyncSession
+) -> None:
+    manager = await auth_headers("procurement_manager")
+    created = (await _upload(client, manager)).json()
+    await db_session.execute(update(CopilotDocument).values(status="pending"))
+    await db_session.commit()
+    fresh = await client.post(f"{URL}/{created['id']}/retry", headers=manager)
+    await db_session.execute(
+        update(CopilotDocument).values(status="pending", updated_at=datetime.now(UTC) - timedelta(minutes=30))
+    )
+    await db_session.commit()
+
+    stale = await client.post(f"{URL}/{created['id']}/retry", headers=manager)
+
+    assert fresh.status_code == 409
+    assert stale.status_code == 200
+    assert (await client.get(f"{URL}/{created['id']}", headers=manager)).json()["status"] == "ready"
 
 
 @pytest.mark.parametrize(

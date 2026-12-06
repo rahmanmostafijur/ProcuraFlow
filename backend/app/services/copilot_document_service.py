@@ -32,7 +32,8 @@ from app.storage import StorageBackend, new_storage_key
 MAX_TITLE_CHARS = 200
 MAX_DOCUMENTS = 500
 MAX_ATTEMPTS = 5
-# An "indexing" document that has not changed for this long is not being worked on any more (the server restarted).
+# A "pending" or "indexing" document that has not changed for this long is not being worked on any more (the server
+# restarted before or while indexing it).
 STALE_INDEXING = timedelta(minutes=15)
 UPLOAD_WINDOW = timedelta(hours=1)
 
@@ -42,7 +43,7 @@ def _error(code: int, message: str) -> HTTPException:
 
 
 def _is_stale(document: CopilotDocument, now: datetime) -> bool:
-    return document.status == "indexing" and now - document.updated_at > STALE_INDEXING
+    return document.status in {"pending", "indexing"} and now - document.updated_at > STALE_INDEXING
 
 
 def can_retry(document: CopilotDocument, now: datetime | None = None) -> bool:
@@ -133,6 +134,12 @@ async def create_document(
     digest = hashlib.sha256(new.data).hexdigest()
     existing = await db.scalar(select(CopilotDocument).where(CopilotDocument.sha256 == digest))
     if existing is not None:
+        if (existing.required_permission, existing.supplier_id) != (new.required_permission, new.supplier_id):
+            raise _error(
+                status.HTTP_409_CONFLICT,
+                "This file is already uploaded with different visibility or supplier. Delete it first to change "
+                "who may read it.",
+            )
         return await _read_model(db, existing, already_uploaded=True), False
     await _enforce_upload_limits(db, settings, actor)
 
@@ -231,7 +238,9 @@ async def request_retry(db: AsyncSession, actor: User, document_id: int) -> Copi
     document = await _locked(db, document_id)
     if not can_retry(document):
         if document.attempts >= MAX_ATTEMPTS:
-            raise _error(status.HTTP_409_CONFLICT, "This document has failed too many times; upload it again")
+            raise _error(
+                status.HTTP_409_CONFLICT, "This document has failed too many times; delete it and upload it again"
+            )
         raise _error(status.HTTP_409_CONFLICT, f"A document that is '{document.status}' cannot be retried")
     document.status = "pending"
     document.error_message = None
@@ -244,6 +253,8 @@ async def request_retry(db: AsyncSession, actor: User, document_id: int) -> Copi
         extra_data={"attempts": document.attempts},
     )
     await db.commit()
+    # The database sets updated_at on every change; read it now, because the stale check below cannot lazy-load.
+    await db.refresh(document, ["updated_at"])
     return await _read_model(db, document)
 
 
