@@ -21,7 +21,8 @@ IndexProvider = Callable[[], Awaitable[Any]]
 
 def translate_error(error: Exception) -> ProviderError:
     """A provider error whose message is safe to show: a status or a class name, never the request body."""
-    status = getattr(error, "status", None)
+    # The Pinecone client carries the HTTP code as ``status_code``; ``status`` is what older clients and urllib3 use.
+    status = getattr(error, "status_code", None) or getattr(error, "status", None)
     name = type(error).__name__
     if status in RETRYABLE_STATUS or name in {"PineconeTimeoutError", "PineconeConnectionError", "TimeoutError"}:
         return TransientProviderError(f"Pinecone is busy or unreachable ({status or name})")

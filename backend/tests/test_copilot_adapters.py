@@ -8,6 +8,9 @@ import langchain_aws
 import pytest
 from fastapi import HTTPException
 from langchain_core.messages import AIMessage
+from pinecone.exceptions import ForbiddenException as ForbiddenError
+from pinecone.exceptions import RateLimitException as RateLimitError
+from pinecone.exceptions import ServiceException as ServiceError
 
 from app.copilot import bedrock, pinecone_store
 from app.copilot import providers as providers_module
@@ -201,21 +204,21 @@ async def test_deletes_go_by_id_in_batches_and_an_empty_delete_calls_nothing() -
 
 
 async def test_pinecone_errors_are_translated_without_the_raw_message() -> None:
-    class Overloaded(Exception):
-        status = 429
-
-    store = _store(_Index(error=Overloaded("secret-looking body")))
+    store = _store(_Index(error=RateLimitError("secret-looking body")))
 
     with pytest.raises(TransientProviderError) as error:
         await store.upsert("ns", [VectorRecord(id="a", vector=[1.0], text="t", metadata={})])
     assert "secret-looking" not in str(error.value)
 
-    class Refused(Exception):
-        status = 403
-
     with pytest.raises(ProviderError) as refused:
-        await _store(_Index(error=Refused("no"))).query("ns", [1.0], 1, ["public"])
+        await _store(_Index(error=ForbiddenError("no", 403))).query("ns", [1.0], 1, ["public"])
     assert not isinstance(refused.value, TransientProviderError)
+    assert "403" in str(refused.value)
+
+
+async def test_a_server_error_from_pinecone_is_transient_so_it_is_retried() -> None:
+    with pytest.raises(TransientProviderError):
+        await _store(_Index(error=ServiceError("down"))).query("ns", [1.0], 1, ["public"])
 
 
 def test_building_the_providers_while_the_copilot_is_off_is_refused() -> None:
