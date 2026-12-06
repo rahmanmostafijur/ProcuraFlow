@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.copilot.checkpointer import shutdown_checkpointer
+from app.copilot.checkpointer import prepare_checkpointer, shutdown_checkpointer
 from app.core.config import get_settings
 from app.core.demo_guard import demo_guard
 from app.core.proxy import TrustedProxyMiddleware
@@ -58,6 +58,9 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if settings.copilot_enabled:
+        # Creates the agent's checkpoint tables now, while no request holds a transaction (see the checkpointer module).
+        await prepare_checkpointer(settings.database_url)
     yield
     # Closes the Copilot agent's connection pool if one was ever opened; a no-op with the Copilot off.
     await shutdown_checkpointer()
