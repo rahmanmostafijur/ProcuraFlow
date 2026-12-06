@@ -42,14 +42,13 @@ body,
   }
 }
 
-/* Users who ask the OS for less motion get none: transitions and animations collapse to an instant change. */
+/* Users who ask the OS for less motion get none: every transition and animation is switched off. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

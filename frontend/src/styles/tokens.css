@@ -98,8 +98,8 @@
   --shadow-2: 0 4px 8px rgb(15 20 36 / 0.06), 0 8px 24px rgb(15 20 36 / 0.1);
   --shadow-3: 0 8px 16px rgb(15 20 36 / 0.08), 0 24px 56px rgb(15 20 36 / 0.18);
   --duration-fast: 120ms;
-  --duration-base: 200ms;
-  --duration-slow: 320ms;
+  --duration-base: 160ms;
+  --duration-slow: 200ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
