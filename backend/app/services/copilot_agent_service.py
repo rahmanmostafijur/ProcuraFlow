@@ -53,7 +53,10 @@ STALE_RUNNING = timedelta(minutes=10)
 
 MSG_RUN_FAILED = "The recommendation could not be prepared. Try again in a moment."
 MSG_RUN_ORPHANED = "This recommendation was never finished (the server stopped while preparing it). Start a new run."
-MSG_PRICES_CHANGED = "Prices, suppliers or the budget changed after this recommendation was made. Start a new run."
+MSG_PRICES_CHANGED = (
+    "Prices, suppliers, the budget or the lines still to order changed after this recommendation was made. "
+    "Start a new run."
+)
 MSG_ORDERS_FAILED = "The purchase orders could not be created. Nothing was changed; try again or ask for help."
 
 

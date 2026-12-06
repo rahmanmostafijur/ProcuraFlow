@@ -116,11 +116,13 @@ async def load_facts(db: AsyncSession, request: PurchaseRequest) -> RequestFacts
     today = today_in(settings.timezone)
     currency = await db.get(Currency, request.currency_code)
     minor_units = currency.minor_units if currency is not None else 2
-    product_ids = {pid for line in request.lines if (pid := await _product_id_of(db, line)) is not None}
+    # A line already turned into an order cannot be ordered again, so it is neither proposed nor estimated.
+    open_lines = [line for line in request.lines if line.converted_po_id is None]
+    product_ids = {pid for line in open_lines if (pid := await _product_id_of(db, line)) is not None}
     catalog = await _current_catalog_options(db, product_ids, request.currency_code, today) if product_ids else {}
 
     lines = []
-    for line in request.lines:
+    for line in open_lines:
         product_id = await _product_id_of(db, line)
         options: list[Option] = []
         if product_id is not None:
@@ -142,7 +144,7 @@ async def load_facts(db: AsyncSession, request: PurchaseRequest) -> RequestFacts
         request_number=request.request_number,
         currency_code=request.currency_code,
         minor_units=minor_units,
-        estimated_total=request.estimated_total,
+        estimated_total=sum((line.line_total for line in open_lines), Decimal(0)),
         cost_centre_id=request.cost_centre_id,
         lines=tuple(lines),
     )

@@ -745,8 +745,32 @@ async def test_orders_made_by_hand_in_the_meantime_stop_the_approval_without_dup
     response = await approve_run(client, world.manager, run["id"])
 
     assert response.status_code == 409
+    assert response.json()["detail"] == MSG_PRICES_CHANGED
     assert await _order_count(db_session) == 2
-    assert await _run_status(client, world, run["id"]) == "awaiting_approval"
+    assert await _run_status(client, world, run["id"]) == "failed"
+
+
+async def test_a_partly_ordered_request_is_recommended_only_for_the_lines_still_to_order(
+    client: AsyncClient, auth_headers: AuthHeaders, db_session: AsyncSession, agent: AgentEnv
+) -> None:
+    world = await _world(client, auth_headers, db_session)
+    widget_line, bolt_line = world.request["lines"]
+    converted = await client.post(
+        f"{REQUESTS}/{world.request_id}/convert",
+        json={"orders": [{"supplier_id": world.cheap.id, "lines": [{"line_id": widget_line["id"]}]}]},
+        headers=world.officer,
+    )
+    assert converted.status_code == 200, converted.text
+
+    run = await _started(client, world)
+    recommendation = run["recommendation"]
+    ordered_lines = [line["description"] for order in recommendation["orders"] for line in order["lines"]]
+    approved = await approve_run(client, world.manager, run["id"])
+
+    assert ordered_lines == [bolt_line["description"]]
+    assert D(recommendation["estimated_total"]) == D(bolt_line["line_total"])
+    assert approved.status_code == 200, approved.text
+    assert await _order_count(db_session) == 2
 
 
 # --- rejecting ------------------------------------------------------------------------------------------------------
