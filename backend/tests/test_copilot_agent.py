@@ -755,6 +755,33 @@ async def test_a_run_still_being_prepared_is_returned_not_duplicated(
     assert (again.status_code, again.json()["id"], again.json()["already_open"]) == (200, running["id"], True)
 
 
+async def test_a_failure_after_the_orders_were_committed_still_reports_and_records_them(
+    client: AsyncClient,
+    auth_headers: AuthHeaders,
+    db_session: AsyncSession,
+    agent: AgentEnv,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    world = await _world(client, auth_headers, db_session)
+    run = await _started(client, world)
+
+    async def converts_then_fails(*args: Any, **kwargs: Any) -> list[int]:
+        await convert_request(*args, **kwargs)  # commits the orders
+        raise RuntimeError("the checkpoint write failed, secret detail")
+
+    monkeypatch.setattr("app.copilot.agent.graph.convert_request", converts_then_fails)
+
+    approved = await approve_run(client, world.manager, run["id"])
+    again = await approve_run(client, world.manager, run["id"])
+
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+    assert len(approved.json()["purchase_order_ids"]) == 2
+    assert "secret" not in approved.text
+    assert await _order_count(db_session) == 2
+    assert again.status_code == 409
+
+
 async def test_orders_made_by_hand_in_the_meantime_stop_the_approval_without_duplicates(
     client: AsyncClient, auth_headers: AuthHeaders, db_session: AsyncSession, agent: AgentEnv
 ) -> None:

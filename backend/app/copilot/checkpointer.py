@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 POOL_MAX_SIZE = 4
 POOL_TIMEOUT_SECONDS = 10
+POOL_MAX_IDLE_SECONDS = 120
+POOL_MAX_LIFETIME_SECONDS = 600
 UNAVAILABLE_DETAIL = "The Copilot agent is not available right now. Try again later."
 
 
@@ -70,6 +72,10 @@ async def open_checkpointing(database_url: str) -> Checkpointing:
         min_size=1,
         max_size=POOL_MAX_SIZE,
         timeout=POOL_TIMEOUT_SECONDS,
+        # The database may drop idle connections (as the main engine's pre-ping and recycle settings assume).
+        check=AsyncConnectionPool.check_connection,
+        max_idle=POOL_MAX_IDLE_SECONDS,
+        max_lifetime=POOL_MAX_LIFETIME_SECONDS,
         open=False,
         kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row},
     )
@@ -95,7 +101,7 @@ async def get_checkpointer() -> Any:
             try:
                 _current = await open_checkpointing(get_settings().database_url)
             except Exception as error:
-                logger.error("copilot checkpointer could not be opened: %s", error)
+                logger.error("copilot checkpointer could not be opened: %s", type(error).__name__)
                 raise HTTPException(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=UNAVAILABLE_DETAIL
                 ) from error

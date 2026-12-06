@@ -136,6 +136,9 @@ async def ask(db: AsyncSession, providers: Providers, settings: Settings, user: 
             detail=f"Questions can be at most {settings.copilot_max_question_chars} characters long",
         )
     await usage.enforce_rate_limit(db, settings, user.id, KIND_ASK)
+    # End the transaction the limit check opened: the provider calls below can take a minute, and a connection must
+    # not be held for that long.
+    await db.commit()
     started = time.perf_counter()
     embedding_tokens = estimate_tokens(question)
 

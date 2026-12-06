@@ -26,7 +26,7 @@ from app.core.config import Settings
 from app.core.deps import has_permission
 from app.models.copilot import OPEN_RUN_STATUSES, CopilotAgentRun
 from app.models.enums import PurchaseRequestStatus
-from app.models.purchase_request import PurchaseRequest
+from app.models.purchase_request import PurchaseRequest, PurchaseRequestLine
 from app.models.role import Role
 from app.models.user import User
 from app.schemas.copilot_agent import AgentRunRead
@@ -150,6 +150,16 @@ async def _to_read(
         can_approve=_can_approve(run, payload, viewer),
         already_open=already_open,
     )
+
+
+async def _ordered_by(db: AsyncSession, request_id: int) -> set[int]:
+    """The purchase orders the request's lines have been converted into so far."""
+    rows = await db.scalars(
+        select(PurchaseRequestLine.converted_po_id).where(
+            PurchaseRequestLine.request_id == request_id, PurchaseRequestLine.converted_po_id.is_not(None)
+        )
+    )
+    return {order_id for order_id in rows if order_id is not None}
 
 
 def _is_orphaned(run: CopilotAgentRun) -> bool:
@@ -395,7 +405,11 @@ async def approve_run(
         extra_data={"purchase_request_id": run.purchase_request_id},
     )
     await db.flush()
+    user_id, run_id = user.id, run.id
     order_ids = await _resume_and_order(db, providers, settings, saver, user, run, comment)
+    # A failure inside rolled back and expired everything; read the person, the run and the request again.
+    user = await _fresh_user(db, user_id)
+    run, request = await _load_run(db, run_id, user)
     run.purchase_order_ids = order_ids
     await db.commit()
     return await _to_read(db, run, request, user)
@@ -411,6 +425,8 @@ async def _resume_and_order(
     comment: str | None,
 ) -> list[int]:
     """Resume the graph with the approval; its last node creates the draft orders and commits this transaction."""
+    run_id, request_id = run.id, run.purchase_request_id
+    already_ordered = await _ordered_by(db, request_id)
     context = _context(db, providers, settings, user)
     try:
         result = await _continue_graph(saver, run, context, _decision(approved=True, user=user, comment=comment))
@@ -418,8 +434,13 @@ async def _resume_and_order(
         await db.rollback()
         raise
     except Exception as error:
-        logger.exception("copilot agent run %s could not create the purchase orders", run.id)
+        logger.exception("copilot agent run %s could not create the purchase orders", run_id)
         await db.rollback()
+        # The conversion commits on its own. If it got that far, the orders exist and the run is already approved:
+        # report them instead of claiming that nothing happened.
+        stored = await db.get(CopilotAgentRun, run_id, populate_existing=True)
+        if stored is not None and stored.status == "approved":
+            return sorted(await _ordered_by(db, request_id) - already_ordered)
         raise _error(status.HTTP_502_BAD_GATEWAY, MSG_ORDERS_FAILED) from error
     order_ids: list[int] = result["purchase_order_ids"]
     return order_ids
