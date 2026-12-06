@@ -63,6 +63,17 @@ Drafts, submitted and cancelled orders are never counted. The blocking rule (Set
 amount is more than Remaining; an amendment counts only the increase it adds. A cost centre with no budget for the
 current fiscal year is not limited.
 
+### Copilot recommendation
+
+The purchasing agent's proposal for an approved request, in the request's own currency (not converted).
+
+| Metric | Formula | Period | Time zone | Statuses |
+|---|---|---|---|---|
+| Recommended total | sum of the proposed orders' line amounts, each line rounded half up to the currency's minor units | now | n/a | n/a |
+| Saving | the request's estimated total (rounded to the minor units) minus the recommended total; 0 when no order is proposed; negative when the recommendation costs more | now | n/a | n/a |
+
+`metrics_service.recommendation_saving` is the single definition; the agent, its explanation and the screen all use it.
+
 ### Approvals
 
 | Metric | Formula | Shown on |
@@ -121,6 +132,7 @@ The "actual date" of a delivery is the day (UTC) goods were last received.
 | Waiting for me | `approval_steps`, `approval_delegations`, `approval_limits` and the documents they point at | My approvals page, sidebar badge, Dashboard "waiting for you" (`GET /approvals/queue`) |
 | Payables outstanding, overdue payables | `supplier_invoices`, `currencies` (minor units), `company_settings` | Dashboard, invoice list totals (`GET /supplier-invoices`) |
 | Invoices by status, needing attention | `supplier_invoices` | Dashboard, invoice list totals |
+| Recommended total, saving | `purchase_requests`, `supplier_catalog_items` | Copilot recommendation on the request page (`/copilot/agent/runs`) |
 
 The trend window: "last N months" starts at the first day of the current month in the company time zone minus
 N x 31 days, so the current, partial month is always included. N is 6 by default and 1 to 24 on request.

@@ -130,7 +130,7 @@ async def build_recommendation(db: AsyncSession, request: PurchaseRequest) -> Re
         orders=orders,
         total=total,
         estimated_total=estimated,
-        saving=estimated - total if orders else Decimal(0),
+        saving=metrics_service.recommendation_saving(estimated, total, bool(orders)),
         budget=await check_budget(db, facts, total),
         issues=issues,
     )

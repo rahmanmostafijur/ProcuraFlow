@@ -19,6 +19,7 @@ from app.copilot.agent.recommend import MAX_ORDERS, choose_orders, recommendatio
 from app.copilot.fakes import FakeChatModel
 from app.copilot.interfaces import ProviderError, TransientProviderError
 from app.copilot.text import SourcePassage
+from app.services.metrics_service import recommendation_saving
 
 D = Decimal
 
@@ -51,7 +52,7 @@ def _recommendation(facts: RequestFacts, budget_status: str = "no_cost_centre") 
         orders=orders,
         total=total,
         estimated_total=facts.estimated_total,
-        saving=facts.estimated_total - total,
+        saving=recommendation_saving(facts.estimated_total, total, bool(orders)),
         budget=BudgetCheck(status=budget_status, base_currency_code="USD"),  # type: ignore[arg-type]
         issues=issues,
     )
@@ -59,6 +60,29 @@ def _recommendation(facts: RequestFacts, budget_status: str = "no_cost_centre") 
 
 def _passage(text: str, *, number: int = 1) -> SourcePassage:
     return SourcePassage(number, f"Contract {number}", f"c{number}.pdf", 2, text, 0.8)
+
+
+# --- the saving figure (docs/metrics.md: Copilot recommendation) -----------------------------------------------------
+
+
+def test_the_saving_is_the_estimate_minus_the_recommended_total() -> None:
+    assert recommendation_saving(D("145.00"), D("110.00"), True) == D("35.00")
+
+
+def test_the_saving_is_negative_when_the_recommendation_costs_more() -> None:
+    assert recommendation_saving(D("100.00"), D("120.50"), True) == D("-20.50")
+
+
+def test_the_saving_is_zero_when_no_order_is_proposed() -> None:
+    assert recommendation_saving(D("100.00"), D("0.00"), False) == D(0)
+
+
+def test_the_saving_in_a_recommendation_comes_from_the_metric() -> None:
+    facts = _facts([_line(1, [_option(1, "9")])])
+
+    rec = _recommendation(facts)
+
+    assert rec.saving == recommendation_saving(rec.estimated_total, rec.total, True) == D("10.00")
 
 
 # --- choosing a supplier --------------------------------------------------------------------------------------------
