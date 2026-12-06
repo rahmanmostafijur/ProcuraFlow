@@ -123,4 +123,29 @@ describe("RequestDetailPage", () => {
     await screen.findByText("Laptops for new hires");
     expect(screen.queryByRole("button", { name: "Create purchase orders" })).not.toBeInTheDocument();
   });
+
+  it("announces loading with a status while the request is fetched", () => {
+    mockGet({ "/purchase-requests/5": new Promise(() => undefined) });
+    renderWithProviders(
+      <Routes>
+        <Route path="/requests/:id" element={<RequestDetailPage />} />
+      </Routes>,
+      { route: "/requests/5" },
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading request…");
+  });
+
+  it("says the request could not be opened and links back to the list", async () => {
+    mockGet({});
+    renderWithProviders(
+      <Routes>
+        <Route path="/requests/:id" element={<RequestDetailPage />} />
+      </Routes>,
+      { route: "/requests/5" },
+    );
+
+    expect(await screen.findByText("Request not found.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to requests" })).toHaveAttribute("href", "/requests");
+  });
 });

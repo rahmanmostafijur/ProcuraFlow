@@ -110,7 +110,7 @@ export function RequestFormModal({ isOpen, request, isSubmitting, onClose, onSub
         </div>
 
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-text-secondary">Lines</legend>
+          <legend className="mb-2 text-title text-text-primary">Lines</legend>
           {errors.lines?.message && <p className="mb-2 text-xs text-danger-fg">{errors.lines.message}</p>}
           <div className="space-y-3">
             {fields.map((field, index) => {
@@ -119,8 +119,21 @@ export function RequestFormModal({ isOpen, request, isSubmitting, onClose, onSub
               return (
                 <div
                   key={field.id}
-                  className="grid grid-cols-6 items-start gap-2 rounded-control border border-border p-3"
+                  className="grid grid-cols-6 items-start gap-2 rounded-control border border-border bg-bg p-3"
                 >
+                  <div className="col-span-6 flex items-center justify-between">
+                    <p className="text-caption uppercase text-text-secondary">Line {n}</p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Remove line ${n}`}
+                      onClick={() => remove(index)}
+                      disabled={fields.length === 1}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                   <div className="col-span-6">
                     <Select
                       aria-label={`Catalog item for line ${n}`}
@@ -173,18 +186,6 @@ export function RequestFormModal({ isOpen, request, isSubmitting, onClose, onSub
                       error={lineErrors?.estimated_unit_price?.message}
                       {...register(`lines.${index}.estimated_unit_price` as const)}
                     />
-                  </div>
-                  <div className="col-span-6 flex justify-end">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Remove line ${n}`}
-                      onClick={() => remove(index)}
-                      disabled={fields.length === 1}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
                   </div>
                 </div>
               );

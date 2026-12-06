@@ -22,7 +22,7 @@ function StepRow({ step }: { step: ApprovalStep }) {
         <span className="font-medium text-text-primary">
           Step {step.step_order}: {step.approver_label}
         </span>
-        <StatusBadge status={step.status} label={step.status} />
+        <StatusBadge status={step.status} />
       </div>
       {step.decided_by_person && (
         <p className="text-text-secondary">
