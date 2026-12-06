@@ -140,17 +140,15 @@ def test_an_empty_chat_reply_fails_the_check_and_still_cleans_up() -> None:
     assert vectors.total() == 0
 
 
-def test_a_provider_error_is_reported_without_its_message_and_cleanup_still_runs() -> None:
-    secret = "arn:aws:iam::123456789012:role/internal-name"
+def test_a_provider_error_is_reported_with_its_safe_message_and_cleanup_still_runs() -> None:
     vectors = CountingVectors()
-    chat = FakeChatModel(failures=[ProviderError(secret)])
+    chat = FakeChatModel(failures=[ProviderError("Bedrock refused the request (AccessDeniedException)")])
 
     steps = run(fake_providers(vectors, chat=chat))
 
     failed = next(step for step in steps if not step.passed)
     assert failed.name == "provider call"
-    assert secret not in failed.detail
-    assert "ProviderError" in failed.detail
+    assert "AccessDeniedException" in failed.detail
     assert steps[-1].passed
     assert vectors.total() == 0
 

@@ -132,7 +132,7 @@ async def _cleanup(providers: Providers, namespace: str, ids: tuple[str, str]) -
     try:
         await providers.vectors.delete(namespace, list(ids))
     except ProviderError as error:
-        return _failure("delete the vectors", started, f"{type(error).__name__}: delete them by hand in {namespace}")
+        return _failure("delete the vectors", started, f"delete them by hand in {namespace} ({error})")
     return _success("delete the vectors", started, "throwaway namespace emptied")
 
 
@@ -149,7 +149,7 @@ async def run_smoke(providers: Providers, settings: Settings, *, wait: Wait = as
         if all(step.passed for step in steps):
             steps.append(await _chat(providers))
     except ProviderError as error:
-        steps.append(_failure("provider call", started, f"{type(error).__name__}: the service refused or failed"))
+        steps.append(_failure("provider call", started, f"{type(error).__name__}: {error}"))
     finally:
         steps.append(await _cleanup(providers, namespace, ids))
     return steps
