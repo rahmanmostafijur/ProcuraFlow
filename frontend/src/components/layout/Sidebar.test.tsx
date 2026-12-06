@@ -126,4 +126,87 @@ describe("Sidebar", () => {
       expect(screen.queryByRole("link", { name: "Copilot" })).not.toBeInTheDocument();
     });
   });
+  describe("Copilot card and foot", () => {
+    const on = { enabled: true, can_ask: true, can_manage_documents: false, can_run_agent: false };
+
+    function serveStatus(value: Record<string, boolean> | null) {
+      return mockGet({
+        "/company-settings": settings,
+        "/approvals/queue": { items: [], total: 0 },
+        ...(value ? { "/copilot/status": { can_approve_agent: false, ...value } } : {}),
+      });
+    }
+
+    it("shows an honest card with a link when the Copilot is on and the person may use it", async () => {
+      serveStatus(on);
+      renderWithProviders(<Sidebar />);
+
+      const card = await screen.findByTestId("copilot-card");
+      expect(card).toHaveTextContent("Procurement Copilot");
+      expect(card).toHaveTextContent("Ask questions about your uploaded contracts.");
+      expect(card).not.toHaveTextContent(/AI-powered/i);
+      expect(screen.getByRole("link", { name: /Open Copilot/ })).toHaveAttribute("href", "/copilot");
+    });
+
+    it("shows the card to a person who may only manage documents", async () => {
+      serveStatus({ ...on, can_ask: false, can_manage_documents: true });
+      renderWithProviders(<Sidebar />);
+
+      expect(await screen.findByTestId("copilot-card")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["the Copilot is off", { ...on, enabled: false }],
+      ["the person has no Copilot permission", { ...on, can_ask: false }],
+      ["the status cannot be read", null],
+    ])("hides the card when %s", async (_name, value) => {
+      const get = serveStatus(value);
+      renderWithProviders(<Sidebar />);
+
+      await waitFor(() => expect(get).toHaveBeenCalledWith("/copilot/status"));
+      expect(screen.queryByTestId("copilot-card")).not.toBeInTheDocument();
+    });
+
+    it("labels the version at the foot", () => {
+      serveStatus(null);
+      renderWithProviders(<Sidebar />);
+
+      expect(screen.getByText(/^v\d+\.\d+\.\d+/)).toBeInTheDocument();
+    });
+
+    it("hides the card and the version while the sidebar is collapsed", async () => {
+      window.localStorage.setItem("pf-sidebar-collapsed", "1");
+      try {
+        serveStatus(on);
+        renderWithProviders(<Sidebar />);
+
+        await screen.findByRole("button", { name: "Expand sidebar" });
+        expect(screen.queryByTestId("copilot-card")).not.toBeInTheDocument();
+        expect(screen.queryByText(/^v\d+\.\d+\.\d+/)).not.toBeInTheDocument();
+      } finally {
+        window.localStorage.removeItem("pf-sidebar-collapsed");
+      }
+    });
+  });
+
+  describe("groups and current page", () => {
+    it("lists the group headings and marks the current page with aria-current", () => {
+      serve(0);
+      renderWithProviders(<Sidebar />, { route: "/approvals" });
+
+      expect(screen.getByText("Buy")).toBeInTheDocument();
+      expect(screen.getByText("Receive and pay")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Approvals" })).toHaveAttribute("aria-current", "page");
+      expect(screen.getByRole("link", { name: "Catalog" })).not.toHaveAttribute("aria-current");
+    });
+
+    it("puts the approvals count on the Approvals link only", async () => {
+      serve(5);
+      renderWithProviders(<Sidebar />);
+
+      const badge = await screen.findByLabelText("5 waiting for you");
+      expect(screen.getByRole("link", { name: /Approvals/ })).toContainElement(badge);
+      expect(screen.getAllByLabelText(/waiting for you/)).toHaveLength(1);
+    });
+  });
 });
