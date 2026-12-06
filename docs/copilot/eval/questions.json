@@ -1,0 +1,454 @@
+{
+  "questions": [
+    {
+      "id": "q01",
+      "question": "How long is the supply agreement with Acme Industrial?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "question": "How much notice is needed to stop the Acme agreement from renewing automatically?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "question": "Which law governs the Acme supply agreement?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "question": "How many days after the invoice date is payment due to Acme?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "question": "What interest is charged on late payments to Acme?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "question": "Is there a discount for paying an Acme invoice early?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "question": "What is the delivery lead time for Acme orders?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "question": "Above how many units does Acme ship free of charge?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "question": "What are the delivery terms in the Acme contract?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "question": "How long is the warranty on Acme goods?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 4
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "question": "What is Acme's liability cap per contract year?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 4
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "question": "How much written notice is needed to terminate the Acme agreement for convenience?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 4
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "question": "Within how many working days does Acme replace defective goods?",
+      "expected": [
+        {
+          "file": "northwind-acme-supply.pdf",
+          "page": 4
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "question": "What does a hex bolt M10 cost per unit?",
+      "expected": [
+        {
+          "file": "bolt-fasteners-price-list.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "question": "What is the price of an M12 hex bolt?",
+      "expected": [
+        {
+          "file": "bolt-fasteners-price-list.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "question": "How much does a flat washer cost?",
+      "expected": [
+        {
+          "file": "bolt-fasteners-price-list.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "question": "What volume discount do bolts get above 50000 units?",
+      "expected": [
+        {
+          "file": "bolt-fasteners-price-list.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "question": "Until when are the bolt prices valid?",
+      "expected": [
+        {
+          "file": "bolt-fasteners-price-list.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "question": "What is the minimum order quantity for bolts?",
+      "expected": [
+        {
+          "file": "bolt-fasteners-price-list.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "question": "How many bolts are in one box?",
+      "expected": [
+        {
+          "file": "bolt-fasteners-price-list.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "question": "Which countries does Contoso Logistics deliver within?",
+      "expected": [
+        {
+          "file": "contoso-logistics-services.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q22",
+      "question": "When does the Contoso freight contract start and how long does it run?",
+      "expected": [
+        {
+          "file": "contoso-logistics-services.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "question": "What is the on-time delivery target for the freight carrier?",
+      "expected": [
+        {
+          "file": "contoso-logistics-services.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "question": "What is the maximum penalty for missing the Contoso service level?",
+      "expected": [
+        {
+          "file": "contoso-logistics-services.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q25",
+      "question": "What does a pallet transfer to Poland cost?",
+      "expected": [
+        {
+          "file": "contoso-logistics-services.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q26",
+      "question": "How is the fuel surcharge adjusted?",
+      "expected": [
+        {
+          "file": "contoso-logistics-services.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q27",
+      "question": "How much cargo insurance does the carrier hold?",
+      "expected": [
+        {
+          "file": "contoso-logistics-services.pdf",
+          "page": 4
+        }
+      ]
+    },
+    {
+      "id": "q28",
+      "question": "How often may the customer audit the carrier?",
+      "expected": [
+        {
+          "file": "contoso-logistics-services.pdf",
+          "page": 4
+        }
+      ]
+    },
+    {
+      "id": "q29",
+      "question": "Within how many days must an expense claim be submitted?",
+      "expected": [
+        {
+          "file": "expense-and-purchasing-policy.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q30",
+      "question": "Who approves a purchase of 3000 euros?",
+      "expected": [
+        {
+          "file": "expense-and-purchasing-policy.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q31",
+      "question": "From what amount are three quotes required?",
+      "expected": [
+        {
+          "file": "expense-and-purchasing-policy.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q32",
+      "question": "What is the hotel limit per night in Europe?",
+      "expected": [
+        {
+          "file": "expense-and-purchasing-policy.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q33",
+      "question": "What is the daily meal allowance?",
+      "expected": [
+        {
+          "file": "expense-and-purchasing-policy.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q34",
+      "question": "What is the minimum working age under the supplier code of conduct?",
+      "expected": [
+        {
+          "file": "supplier-code-of-conduct.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q35",
+      "question": "Above what value must a supplier declare a gift?",
+      "expected": [
+        {
+          "file": "supplier-code-of-conduct.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q36",
+      "question": "Within what time is ISO 14001 certification expected from suppliers?",
+      "expected": [
+        {
+          "file": "supplier-code-of-conduct.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q37",
+      "question": "How many users does the Helios helpdesk support?",
+      "expected": [
+        {
+          "file": "helios-it-services-agreement.pdf",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "id": "q38",
+      "question": "What is the response time for a priority 1 incident?",
+      "expected": [
+        {
+          "file": "helios-it-services-agreement.pdf",
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "q39",
+      "question": "What is the monthly fee for Helios support?",
+      "expected": [
+        {
+          "file": "helios-it-services-agreement.pdf",
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "q40",
+      "question": "Within what time must Helios report a personal data breach?",
+      "expected": [
+        {
+          "file": "helios-it-services-agreement.pdf",
+          "page": 4
+        }
+      ]
+    },
+    {
+      "id": "q41",
+      "question": "What is the capital of Australia?",
+      "expected": []
+    },
+    {
+      "id": "q42",
+      "question": "How many vacation days do employees receive?",
+      "expected": []
+    },
+    {
+      "id": "q43",
+      "question": "What is the penalty for late delivery under the Acme contract?",
+      "expected": []
+    },
+    {
+      "id": "q44",
+      "question": "Which cloud provider hosts the Helios data?",
+      "expected": []
+    },
+    {
+      "id": "q45",
+      "question": "What is the price of a hex nut?",
+      "expected": []
+    },
+    {
+      "id": "q46",
+      "question": "Who is the chief executive of Northwind Traders?",
+      "expected": []
+    },
+    {
+      "id": "q47",
+      "question": "What is the company's policy on remote work?",
+      "expected": []
+    },
+    {
+      "id": "q48",
+      "question": "What payment terms does Contoso Logistics offer?",
+      "expected": []
+    },
+    {
+      "id": "q49",
+      "question": "Does the Acme agreement allow subcontracting?",
+      "expected": []
+    },
+    {
+      "id": "q50",
+      "question": "What is the tallest mountain in the world?",
+      "expected": []
+    }
+  ]
+}
