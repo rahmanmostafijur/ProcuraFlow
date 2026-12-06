@@ -25,7 +25,7 @@ from app.copilot.text import (
     snippet_of,
 )
 from app.core.config import Settings
-from app.models.copilot import CopilotDocument
+from app.models.copilot import CopilotDocument, CopilotUsage
 from app.models.user import User
 from app.schemas.copilot import AnswerRead, CitationRead
 from app.services import copilot_usage_service as usage
@@ -112,7 +112,13 @@ def _elapsed_ms(started: float) -> int:
 
 
 async def _fail(
-    db: AsyncSession, settings: Settings, user: User, model_id: str, started: float, error: ProviderError
+    db: AsyncSession,
+    settings: Settings,
+    user: User,
+    reservation: CopilotUsage,
+    model_id: str,
+    started: float,
+    error: ProviderError,
 ) -> HTTPException:
     """Record the failed call (it counts against the rate limit like any other), commit, and give back the response."""
     logger.warning("copilot ask failed: %s", log_text(error))
@@ -124,6 +130,7 @@ async def _fail(
         model_id=model_id,
         latency_ms=_elapsed_ms(started),
         succeeded=False,
+        reservation=reservation,
     )
     await db.commit()
     return provider_error_to_http(error)
@@ -135,9 +142,9 @@ async def ask(db: AsyncSession, providers: Providers, settings: Settings, user: 
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Questions can be at most {settings.copilot_max_question_chars} characters long",
         )
-    await usage.enforce_rate_limit(db, settings, user.id, KIND_ASK)
-    # End the transaction the limit check opened: the provider calls below can take a minute, and a connection must
-    # not be held for that long.
+    reservation = await usage.reserve_allowance(db, settings, user.id, KIND_ASK)
+    # Commit the reservation, which also ends the transaction: the provider calls below can take a minute, and a
+    # connection must not be held for that long.
     await db.commit()
     started = time.perf_counter()
     embedding_tokens = estimate_tokens(question)
@@ -152,7 +159,7 @@ async def ask(db: AsyncSession, providers: Providers, settings: Settings, user: 
             readable=lambda document: can_read(document, user),
         )
     except ProviderError as error:
-        raise await _fail(db, settings, user, providers.embeddings.model_id, started, error) from error
+        raise await _fail(db, settings, user, reservation, providers.embeddings.model_id, started, error) from error
 
     if not passages:
         usage.record_usage(
@@ -164,6 +171,7 @@ async def ask(db: AsyncSession, providers: Providers, settings: Settings, user: 
             embedding_tokens=embedding_tokens,
             latency_ms=_elapsed_ms(started),
             succeeded=True,
+            reservation=reservation,
         )
         await db.commit()
         return AnswerRead(answer=MSG_NOT_FOUND, grounded=False, citations=[])
@@ -173,7 +181,7 @@ async def ask(db: AsyncSession, providers: Providers, settings: Settings, user: 
             QA_SYSTEM, build_question_prompt(passages, question), max_output_tokens=settings.copilot_max_output_tokens
         )
     except ProviderError as error:
-        raise await _fail(db, settings, user, providers.chat.model_id, started, error) from error
+        raise await _fail(db, settings, user, reservation, providers.chat.model_id, started, error) from error
 
     resolved = resolve_citations(reply.text, len(passages))
     usage.record_usage(
@@ -186,6 +194,7 @@ async def ask(db: AsyncSession, providers: Providers, settings: Settings, user: 
         embedding_tokens=embedding_tokens,
         latency_ms=_elapsed_ms(started),
         succeeded=True,
+        reservation=reservation,
     )
     await db.commit()
     if resolved is None:

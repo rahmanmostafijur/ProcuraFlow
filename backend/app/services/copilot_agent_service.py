@@ -9,6 +9,7 @@ transaction that ``convert_request`` commits. A second approval finds the run al
 import logging
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -24,7 +25,7 @@ from app.copilot.interfaces import TokenUsage
 from app.copilot.providers import Providers
 from app.core.config import Settings
 from app.core.deps import has_permission
-from app.models.copilot import OPEN_RUN_STATUSES, CopilotAgentRun
+from app.models.copilot import OPEN_RUN_STATUSES, CopilotAgentRun, CopilotUsage
 from app.models.enums import PurchaseRequestStatus
 from app.models.purchase_request import PurchaseRequest, PurchaseRequestLine
 from app.models.role import Role
@@ -155,6 +156,16 @@ async def _fail_run(db: AsyncSession, run_id: int, actor_id: int, message: str, 
     await db.commit()
 
 
+@dataclass(frozen=True)
+class RunTicket:
+    """What the first graph step needs to know about the run just created and the allowance it used."""
+
+    run_id: int
+    thread_id: str
+    request_id: int
+    reservation: CopilotUsage
+
+
 async def start_run(
     db: AsyncSession, providers: Providers, settings: Settings, saver: Any, user: User, request_id: int
 ) -> tuple[AgentRunRead, bool]:
@@ -172,7 +183,7 @@ async def start_run(
         existing = None
     if existing is not None:
         return await to_read(db, existing, request, user, already_open=True), False
-    await usage.enforce_rate_limit(db, settings, user_id, KIND_AGENT_RUN)
+    reservation = await usage.reserve_allowance(db, settings, user_id, KIND_AGENT_RUN)
 
     run = CopilotAgentRun(
         purchase_request_id=request_id, created_by=user_id, status=STATUS_RUNNING, thread_id=str(uuid.uuid4())
@@ -198,7 +209,8 @@ async def start_run(
     )
     run_id, thread_id = run.id, run.thread_id
     await db.commit()
-    await _prepare_recommendation(db, providers, settings, saver, user, run_id, thread_id, request_id)
+    ticket = RunTicket(run_id=run_id, thread_id=thread_id, request_id=request_id, reservation=reservation)
+    await _prepare_recommendation(db, providers, settings, saver, user, ticket)
     # The preparation may have rolled back, which expires the user and the request; read them again.
     user = await _fresh_user(db, user_id)
     run, request = await _load_run(db, run_id, user)
@@ -211,28 +223,42 @@ async def _prepare_recommendation(
     settings: Settings,
     saver: Any,
     user: User,
-    run_id: int,
-    thread_id: str,
-    request_id: int,
+    ticket: RunTicket,
 ) -> None:
-    """Run the graph up to the human decision and store what it found; any failure ends the run as failed."""
+    """Run the graph up to the human decision and store what it found; any failure ends the run as failed. Either
+    way the run's reserved allowance is settled, so a failed run still counts."""
     started = time.perf_counter()
     user_id = user.id
+    run_id, reservation = ticket.run_id, ticket.reservation
     context = make_context(db, providers, settings, user)
+
+    def settle(**facts: Any) -> None:
+        usage.record_usage(
+            db,
+            settings,
+            user_id=user_id,
+            kind=KIND_AGENT_RUN,
+            latency_ms=int((time.perf_counter() - started) * 1000),
+            reservation=reservation,
+            **facts,
+        )
+
     try:
         values = await compiled_graph(saver).ainvoke(
-            {"run_id": run_id, "request_id": request_id}, config_for(run_id, thread_id), context=context
+            {"run_id": run_id, "request_id": ticket.request_id}, config_for(run_id, ticket.thread_id), context=context
         )
         payload = RunPayload.model_validate(
             {"recommendation": values["recommendation"], "explanation": values["explanation"]}
         )
     except HTTPException as error:
         await db.rollback()
+        settle(model_id=providers.chat.model_id, succeeded=False)
         await _fail_run(db, run_id, user_id, str(error.detail))
         return
     except Exception:
         logger.exception("copilot agent run %s failed while preparing a recommendation", run_id)
         await db.rollback()
+        settle(model_id=providers.chat.model_id, succeeded=False)
         await _fail_run(db, run_id, user_id, MSG_RUN_FAILED)
         return
 
@@ -242,15 +268,10 @@ async def _prepare_recommendation(
     run.status = STATUS_AWAITING
     run.recommendation = payload.model_dump(mode="json")
     run.recommendation_hash = values["recommendation_hash"]
-    usage.record_usage(
-        db,
-        settings,
-        user_id=user_id,
-        kind=KIND_AGENT_RUN,
+    settle(
         model_id=str(telemetry.get("model_id", providers.chat.model_id)),
         chat=TokenUsage(telemetry.get("chat_input_tokens", 0), telemetry.get("chat_output_tokens", 0)),
         embedding_tokens=telemetry.get("embedding_tokens", 0),
-        latency_ms=int((time.perf_counter() - started) * 1000),
         succeeded=not telemetry.get("failed", False),
     )
     await record_audit_event(

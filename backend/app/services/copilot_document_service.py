@@ -19,12 +19,13 @@ from app.copilot.interfaces import ProviderError, VectorStore
 from app.copilot.namespace import vector_namespace
 from app.core.config import Settings
 from app.core.file_types import COPILOT_KINDS, detect_file_type
+from app.models.audit import AuditLog
 from app.models.copilot import CopilotDocument
 from app.models.supplier import Supplier
 from app.models.user import User
 from app.schemas.copilot import CopilotDocumentRead
 from app.schemas.person import PersonRead
-from app.services import copilot_access
+from app.services import copilot_access, copilot_usage_service
 from app.services.attachment_service import clean_filename
 from app.services.audit_service import record_audit_event
 from app.storage import StorageBackend, new_storage_key
@@ -36,6 +37,8 @@ MAX_ATTEMPTS = 5
 # restarted before or while indexing it).
 STALE_INDEXING = timedelta(minutes=15)
 UPLOAD_WINDOW = timedelta(hours=1)
+UPLOAD_AUDIT_ACTION = "copilot_document_uploaded"
+UPLOAD_LOCK_KIND = "upload"
 
 
 def _error(code: int, message: str) -> HTTPException:
@@ -98,11 +101,17 @@ async def _read_model(
 
 
 async def _enforce_upload_limits(db: AsyncSession, settings: Settings, actor: User) -> None:
+    """Refuse the upload when the person has used up their uploads for the hour.
+
+    Uploads are counted from the audit trail, which a delete does not touch, so uploading and deleting in a loop is
+    limited like any other upload. The person's lock is held until the new document and its audit row are committed,
+    so uploads sent at the same instant are counted one after the other."""
+    await copilot_usage_service.lock_user_kind(db, UPLOAD_LOCK_KIND, actor.id)
     since = datetime.now(UTC) - UPLOAD_WINDOW
     recent = await db.scalar(
         select(func.count())
-        .select_from(CopilotDocument)
-        .where(CopilotDocument.uploaded_by == actor.id, CopilotDocument.created_at >= since)
+        .select_from(AuditLog)
+        .where(AuditLog.user_id == actor.id, AuditLog.action == UPLOAD_AUDIT_ACTION, AuditLog.created_at >= since)
     )
     if (recent or 0) >= settings.copilot_upload_limit_per_hour:
         raise HTTPException(
@@ -168,7 +177,7 @@ async def create_document(
         await record_audit_event(
             db,
             user_id=actor.id,
-            action="copilot_document_uploaded",
+            action=UPLOAD_AUDIT_ACTION,
             entity_type="copilot_document",
             entity_id=document.id,
             extra_data={

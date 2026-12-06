@@ -31,16 +31,20 @@ class ControllableEmbeddings(HashEmbeddingModel):
     def __init__(self, dimension: int) -> None:
         super().__init__(dimension)
         self.queued_errors: list[Exception] = []
+        # Seconds every call waits first, so a test can hold many requests inside the provider at once.
+        self.delay_seconds = 0.0
 
     def fail_next(self, *errors: Exception) -> None:
         self.queued_errors.extend(errors)
 
     async def embed_documents(self, texts: Sequence[str]) -> EmbeddingBatch:
+        await asyncio.sleep(self.delay_seconds)
         if self.queued_errors:
             raise self.queued_errors.pop(0)
         return await super().embed_documents(texts)
 
     async def embed_query(self, text: str) -> list[float]:
+        await asyncio.sleep(self.delay_seconds)
         if self.queued_errors:
             raise self.queued_errors.pop(0)
         return await super().embed_query(text)
