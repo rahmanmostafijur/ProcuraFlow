@@ -58,7 +58,7 @@ it names the command that was run.
 | 7 evaluation | done; script proven offline only, no accuracy figures exist |
 | 8 smoke script | done; never run against real services |
 | 9 docs | done (README, HowToSetup, .env.example, CHANGELOG, SETUP.md) |
-| 10 full checks | in progress; see REPORT.md |
+| 10 full checks | done; results and the one caveat about the full run are in REPORT.md |
 
 ## Decisions made while building
 
