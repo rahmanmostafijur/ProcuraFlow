@@ -7,7 +7,7 @@ the model is not called at all, so "I do not know" costs one embedding and canno
 
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -43,13 +43,18 @@ def _int_metadata(metadata: Mapping[str, MetadataValue], key: str) -> int | None
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
 
-async def _readable_documents(db: AsyncSession, user: User, matches: list[VectorMatch]) -> dict[int, CopilotDocument]:
-    """The documents behind the hits that still exist, are ready and may be read by this user, per the database."""
+Readable = Callable[[CopilotDocument], bool]
+
+
+async def _readable_documents(
+    db: AsyncSession, readable: Readable, matches: list[VectorMatch]
+) -> dict[int, CopilotDocument]:
+    """The documents behind the hits that still exist, are ready and pass ``readable``, per the database."""
     ids = {doc_id for match in matches if (doc_id := _int_metadata(match.metadata, "document_id")) is not None}
     if not ids:
         return {}
     rows = await db.scalars(select(CopilotDocument).where(CopilotDocument.id.in_(ids)))
-    return {d.id: d for d in rows if d.status == STATUS_READY and can_read(d, user)}
+    return {d.id: d for d in rows if d.status == STATUS_READY and readable(d)}
 
 
 def _passages(
@@ -74,7 +79,24 @@ def _passages(
     return passages
 
 
-def _citation(passage: SourcePassage) -> CitationRead:
+async def retrieve_passages(
+    db: AsyncSession,
+    providers: Providers,
+    settings: Settings,
+    query: str,
+    *,
+    access: Sequence[str],
+    readable: Readable,
+) -> list[SourcePassage]:
+    """The passages that answer ``query``: the vector store is asked only for ``access`` values, every hit is checked
+    again against its database row with ``readable``, and weak hits are dropped. Raises ProviderError."""
+    vector = await providers.embeddings.embed_query(query)
+    matches = await providers.vectors.query(vector_namespace(settings=settings), vector, settings.copilot_top_k, access)
+    documents = await _readable_documents(db, readable, matches)
+    return _passages(matches, documents, settings.copilot_min_relevance)
+
+
+def citation_of(passage: SourcePassage) -> CitationRead:
     return CitationRead(
         document_id=passage.document_id,
         title=passage.title,
@@ -118,15 +140,17 @@ async def ask(db: AsyncSession, providers: Providers, settings: Settings, user: 
     embedding_tokens = estimate_tokens(question)
 
     try:
-        vector = await providers.embeddings.embed_query(question)
-        matches = await providers.vectors.query(
-            vector_namespace(settings=settings), vector, settings.copilot_top_k, access_values(user)
+        passages = await retrieve_passages(
+            db,
+            providers,
+            settings,
+            question,
+            access=access_values(user),
+            readable=lambda document: can_read(document, user),
         )
     except ProviderError as error:
         raise await _fail(db, settings, user, providers.embeddings.model_id, started, error) from error
 
-    documents = await _readable_documents(db, user, matches)
-    passages = _passages(matches, documents, settings.copilot_min_relevance)
     if not passages:
         usage.record_usage(
             db,
@@ -164,5 +188,5 @@ async def ask(db: AsyncSession, providers: Providers, settings: Settings, user: 
     if resolved is None:
         return AnswerRead(answer=MSG_NOT_FOUND, grounded=False, citations=[])
     return AnswerRead(
-        answer=resolved.text, grounded=True, citations=[_citation(passages[number - 1]) for number in resolved.cited]
+        answer=resolved.text, grounded=True, citations=[citation_of(passages[number - 1]) for number in resolved.cited]
     )
