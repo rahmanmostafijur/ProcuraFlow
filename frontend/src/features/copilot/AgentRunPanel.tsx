@@ -94,9 +94,11 @@ function DecisionBox({ run, canApprove }: { run: AgentRun; canApprove: boolean }
             Approve and create draft orders
           </Button>
         )}
-        <Button variant="danger" disabled={busy} onClick={() => void decide("reject")}>
-          Reject
-        </Button>
+        {(startedByMe || mayCreateOrders) && (
+          <Button variant="danger" disabled={busy} onClick={() => void decide("reject")}>
+            Reject
+          </Button>
+        )}
       </div>
       <ConfirmDialog
         isOpen={confirming}

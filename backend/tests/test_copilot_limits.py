@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.copilot.interfaces import TransientProviderError
 from app.models.copilot import CopilotUsage
 from app.models.user import User
+from app.services import copilot_agent_service as agent_service
 from app.services import copilot_usage_service as usage
 from tests.agent_helpers import make_world, start_run
 from tests.conftest_copilot import AgentFactory, CopilotFactory, copilot_settings
@@ -120,6 +121,32 @@ async def test_an_agent_run_that_fails_still_counts_against_the_daily_allowance(
     assert failed.json()["status"] == "failed"
     assert again.status_code == 429, "a failed run is a run: it used the allowance"
     assert [row.succeeded for row in await _usage_rows(db_session, "agent_run")] == [False]
+
+
+async def test_a_second_start_that_loses_the_race_at_the_last_allowance_gets_the_open_run_not_a_refusal(
+    client: AsyncClient,
+    auth_headers: AuthHeaders,
+    db_session: AsyncSession,
+    agent_factory: AgentFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await agent_factory(copilot_agent_limit_per_day=1)
+    world = await make_world(client, auth_headers, db_session)
+    first = await start_run(client, world.officer, world.request_id)
+    real_open_run = agent_service._open_run
+    seen: list[int] = []
+
+    async def blind_once(db: AsyncSession, request_id: int) -> Any:
+        seen.append(1)  # the double click: this request looked before the first one had created its run
+        return None if len(seen) == 1 else await real_open_run(db, request_id)
+
+    monkeypatch.setattr(agent_service, "_open_run", blind_once)
+
+    raced = await start_run(client, world.officer, world.request_id)
+
+    assert raced.status_code == 200, raced.text
+    assert (raced.json()["id"], raced.json()["already_open"]) == (first.json()["id"], True)
+    assert len(await _usage_rows(db_session, "agent_run")) == 1, "the loser must not use a second allowance"
 
 
 # --- uploads --------------------------------------------------------------------------------------------------------

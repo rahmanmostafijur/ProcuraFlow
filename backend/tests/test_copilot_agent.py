@@ -9,13 +9,15 @@ import pytest
 from httpx import AsyncClient
 from psycopg.conninfo import conninfo_to_dict
 from sqlalchemy import func, select, update
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.copilot.agent.recommend import build_recommendation
-from app.copilot.checkpointer import get_checkpointer, psycopg_conninfo
+from app.copilot.checkpointer import close_checkpointing, get_checkpointer, open_checkpointing, psycopg_conninfo
 from app.copilot.interfaces import ProviderError, TransientProviderError
 from app.copilot.providers import get_providers
 from app.core.clock import utc_today
+from app.core.config import get_settings
 from app.core.database_url import normalize_database_url
 from app.core.security import hash_password
 from app.main import app
@@ -916,6 +918,38 @@ def test_a_provider_url_with_ssl_reaches_psycopg_as_sslmode() -> None:
     assert conninfo_to_dict(conninfo)["sslmode"] == "require"
 
 
+@pytest.mark.parametrize(
+    "host",
+    ["ep-cool-123-pooler.us-east-2.aws.neon.tech", "ep-cool-123.us-east-2.aws.neon.tech"],
+    ids=["pooled", "direct"],
+)
+def test_neon_pooled_and_direct_urls_reach_psycopg_the_same_way(host: str) -> None:
+    provider_url = f"postgresql://u:p%40ss@{host}/db?sslmode=require&channel_binding=require"
+
+    conninfo = psycopg_conninfo(normalize_database_url(provider_url))
+
+    assert conninfo == f"postgresql://u:p%40ss@{host}/db?sslmode=require"
+    parsed = conninfo_to_dict(conninfo)
+    assert (parsed["host"], parsed["sslmode"], parsed["password"]) == (host, "require", "p@ss")
+
+
+async def test_the_checkpointer_opens_from_a_provider_style_url_with_libpq_parameters() -> None:
+    """The URL a provider hands out (scheme, ``sslmode``, ``channel_binding``) goes through the same two functions the
+    application uses and opens a working pool on a real PostgreSQL."""
+    local = make_url(get_settings().test_database_url)
+    provider_style = local.set(drivername="postgresql", query={"sslmode": "prefer", "channel_binding": "prefer"})
+
+    checkpointing = await open_checkpointing(
+        normalize_database_url(provider_style.render_as_string(hide_password=False))
+    )
+    try:
+        async with checkpointing.pool.connection() as connection:
+            cursor = await connection.execute("SELECT 1 AS one")
+            assert (await cursor.fetchone()) == {"one": 1}
+    finally:
+        await close_checkpointing(checkpointing)
+
+
 async def test_a_pdf_contract_is_not_needed_for_a_recommendation(
     client: AsyncClient, auth_headers: AuthHeaders, db_session: AsyncSession, agent: AgentEnv
 ) -> None:
@@ -931,3 +965,18 @@ async def test_a_pdf_contract_is_not_needed_for_a_recommendation(
     run = await _started(client, world)
 
     assert run["status"] == "awaiting_approval"
+
+
+async def test_someone_who_neither_started_the_run_nor_can_create_orders_cannot_reject_it(
+    client: AsyncClient, auth_headers: AuthHeaders, db_session: AsyncSession, agent: AgentEnv
+) -> None:
+    world = await _world(client, auth_headers, db_session)
+    run = await _started(client, world)
+    bystander = await _user_with(client, db_session, "bystander@example.com", "copilot:agent", "request:approve")
+
+    assert (await client.get(f"{RUNS}/{run['id']}", headers=bystander)).status_code == 200  # they can see it
+    refused = await reject_run(client, bystander, run["id"])
+
+    assert refused.status_code == 403
+    assert await _run_status(client, world, run["id"]) == "awaiting_approval"
+    assert "copilot_agent_run_rejected" not in await _audit(db_session)

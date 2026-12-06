@@ -177,6 +177,18 @@ describe("AgentRunPanel", () => {
     expect(screen.queryByText(/you cannot approve a recommendation you started/)).not.toBeInTheDocument();
   });
 
+  it("offers Reject only to the person who started the run or someone who can create purchase orders", async () => {
+    show({ runs: [run({ can_approve: false })], permissions: [] });
+    expect(await screen.findByText(/needs the permission to create purchase orders/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+  });
+
+  it("still lets the person who started the run reject it without the permission to create orders", async () => {
+    show({ runs: [run({ can_approve: false, created_by: person(1, "Me Myself") })], permissions: [] });
+
+    expect(await screen.findByRole("button", { name: "Reject" })).toBeInTheDocument();
+  });
+
   it("refreshes the request and the order lists after an approval so the page stops offering a new run", async () => {
     const get = show({ runs: [run()] });
     vi.spyOn(apiClient, "post").mockResolvedValue({ data: run({ status: "approved" }) });

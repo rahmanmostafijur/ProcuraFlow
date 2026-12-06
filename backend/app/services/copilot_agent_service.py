@@ -166,6 +166,14 @@ class RunTicket:
     reservation: CopilotUsage
 
 
+async def _already_open(db: AsyncSession, run: CopilotAgentRun, user_id: int, request_id: int) -> AgentRunRead:
+    """The open run of a request, for a caller whose own attempt to start one lost a race (a rollback expired their
+    user and the request, so both are read again)."""
+    user = await _fresh_user(db, user_id)
+    request = await get_request(db, request_id, user)
+    return await to_read(db, run, request, user, already_open=True)
+
+
 async def start_run(
     db: AsyncSession, providers: Providers, settings: Settings, saver: Any, user: User, request_id: int
 ) -> tuple[AgentRunRead, bool]:
@@ -183,7 +191,18 @@ async def start_run(
         existing = None
     if existing is not None:
         return await to_read(db, existing, request, user, already_open=True), False
-    reservation = await usage.reserve_allowance(db, settings, user_id, KIND_AGENT_RUN)
+    try:
+        reservation = await usage.reserve_allowance(db, settings, user_id, KIND_AGENT_RUN)
+    except HTTPException as refused:
+        if refused.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
+            raise
+        # A double click: the other request made the run (and used the last allowance) while this one waited for the
+        # user's lock. Show that run rather than an error about a limit this request did not really use.
+        await db.rollback()
+        raced = await _open_run(db, request_id)
+        if raced is None:
+            raise
+        return await _already_open(db, raced, user_id, request_id), False
 
     run = CopilotAgentRun(
         purchase_request_id=request_id, created_by=user_id, status=STATUS_RUNNING, thread_id=str(uuid.uuid4())
@@ -196,9 +215,7 @@ async def start_run(
         raced = await _open_run(db, request_id)
         if raced is None:
             raise
-        user = await _fresh_user(db, user_id)
-        request = await get_request(db, request_id, user)
-        return await to_read(db, raced, request, user, already_open=True), False
+        return await _already_open(db, raced, user_id, request_id), False
     await record_audit_event(
         db,
         user_id=user_id,
@@ -390,6 +407,13 @@ async def reject_run(
     run, request = await _load_run(db, run_id, user, for_update=True)
     if run.status != STATUS_AWAITING:
         raise _error(status.HTTP_409_CONFLICT, f"This run is '{run.status}', so it cannot be rejected")
+    if run.created_by != user.id and not has_permission(user, APPROVE_PERMISSION):
+        # Seeing a request is not enough to cancel someone else's recommendation: the person who started it, or
+        # someone who could approve it, may.
+        raise _error(
+            status.HTTP_403_FORBIDDEN,
+            "Only the person who started this run, or someone who can create purchase orders, can reject it",
+        )
     run.status = "rejected"
     run.decided_by = user.id
     run.decided_at = datetime.now(UTC)
