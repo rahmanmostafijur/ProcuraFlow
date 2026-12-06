@@ -34,8 +34,9 @@ MAX_TITLE_CHARS = 200
 MAX_DOCUMENTS = 500
 MAX_ATTEMPTS = 5
 # A "pending" or "indexing" document that has not changed for this long is not being worked on any more (the server
-# restarted before or while indexing it).
-STALE_INDEXING = timedelta(minutes=15)
+# restarted before or while indexing it). A job that is running touches its document every 15 seconds (see
+# ``copilot_ingestion_service``), so two minutes is eight missed beats.
+STALE_INDEXING = timedelta(minutes=2)
 UPLOAD_WINDOW = timedelta(hours=1)
 UPLOAD_AUDIT_ACTION = "copilot_document_uploaded"
 UPLOAD_LOCK_KIND = "upload"
