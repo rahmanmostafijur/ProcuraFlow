@@ -214,3 +214,33 @@ approvals and request detail were also checked for overflow and axe at 375, 768 
 Not checked: any other screen under the new shell; dark mode at 768 and 1920 px; the loading skeletons and error states
 in a browser (unit tests only); the drawer and account menu with a screen reader; the collapsed sidebar; Safari or
 Firefox; the Copilot card with a real Copilot configuration. The README screenshots were not refreshed (stage 8).
+
+## Remaining work after stage 2 (hand-off)
+
+Stages 1 and 2 are merged to `main`. What is left, in the order of `PLAN.md` ("Screen order"):
+
+- **Stage 3, documents and money screens:** purchase orders (list, page, stepper, amendment diff), invoices with the
+  three-way match view as three comparable cards, suppliers, payments, budgets, reports, inventory.
+- **Stage 4, Copilot:** documents (upload and status), Q&A with citations, recommendation panel with a human Approve and
+  Reject. "Waiting for your approval" stays explicit; the model never decides.
+- **Stage 5, settings and portal:** approval-rules builder, roles matrix, email templates, audit log, supplier-portal
+  shell and home.
+- **Stage 6, public pages:** landing page with the animated pipeline (static under reduced motion), sign-in, the demo role
+  picker. Honest copy only (no logos strip, testimonials or compliance claims).
+- **Stage 7, system states:** 403, 404 and 500 pages, session expired, read-only demo banner.
+- **Stage 8, browser QA:** 375, 768 and 1920 px, light and dark, axe on every screen; fix what it shows; refresh the README
+  screenshots (`npm run qa:capture`, `npm run screenshots`).
+
+Carried over from stages 1 and 2:
+
+- Several screens still pass `label={row.status}` (a raw lowercase or underscore word) to StatusBadge instead of the default
+  label; fix as each screen is restyled.
+- The forced-state cells on the design-system page copy hover and pressed classes by hand and can drift from
+  `button-styles.ts`.
+- Table sorting orders only the rows of the current page (no API sort parameter); the other tables still scroll sideways on
+  a phone instead of stacking.
+- Not yet looked at in a browser: screens other than dashboard, requests, request detail and approvals; dark mode at 768 and
+  1920 px; loading and error states; the collapsed sidebar; a screen reader on the drawer and account menu; Safari and
+  Firefox; the Copilot card with a real Copilot configuration.
+- Nothing in the Copilot has ever run against real AWS Bedrock or Pinecone; do not claim accuracy, latency or cost
+  (`docs/copilot/EVAL.md`, `docs/limits-and-decisions.md`).
