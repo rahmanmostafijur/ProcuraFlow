@@ -57,8 +57,8 @@ Branch `feat/frontend-redesign`, frontend only. No backend, permission, state-ma
 | 13250d2 | feat: restyle dialogs, drawers, toasts and the command palette with one soft shadow and 120-200 ms motion |
 | 98b3b49 | test: check the teal pairings in both themes, including sidebar, Copilot card, chips and chart series |
 | 7745568 | feat: show the teal foundations, pressed states and every status chip on the design-system page |
-| (next) | docs: describe the teal design system truthfully (palette, tokens, type scale, contrast, motion) |
-| (next) | docs: record redesign stage 1 (notes and changelog) |
+| 4730ffa | docs: describe the teal design system truthfully (palette, tokens, type scale, contrast, motion) |
+| 191ae3f | docs: record redesign stage 1 (notes and changelog) |
 
 ### Check results (run from `D:\ProcuraFlow\frontend`, after the last code change)
 
