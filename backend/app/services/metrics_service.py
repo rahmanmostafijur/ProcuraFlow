@@ -280,6 +280,15 @@ async def budget_positions(
     return [_position(row, context.budget_warn_percent) for row in (await db.execute(stmt)).all()]
 
 
+def recommendation_saving(estimated_total: Decimal, recommended_total: Decimal, has_orders: bool) -> Decimal:
+    """What the Copilot's recommendation saves against the request's own estimate, in the request's currency.
+
+    Both totals are already rounded to the currency's minor units. It is zero when the recommendation proposes no
+    order, and negative when the recommended prices are higher than the estimate.
+    """
+    return estimated_total - recommended_total if has_orders else Decimal(0)
+
+
 async def pending_approval_count(db: AsyncSession, user: User) -> int:
     """How many documents wait for this user's decision: the same list the approvals queue shows."""
     from app.services.approval_queue_service import queue_for  # noqa: PLC0415 - imported here to break an import cycle

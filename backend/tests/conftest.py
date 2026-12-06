@@ -30,6 +30,13 @@ from app.models.user import User
 from app.services.inventory_service import record_opening_balance
 from app.storage import get_storage
 from app.storage.local import LocalStorage
+from tests.conftest_copilot import (  # noqa: F401 - fixtures used by the Copilot tests
+    agent,
+    agent_factory,
+    copilot,
+    copilot_factory,
+    event_loop_policy,
+)
 from tests.fixture_types import AuthHeaders, MakeUser, StockMatchesLedger
 from tests.invoice_helpers import Staff, make_staff
 

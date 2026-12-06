@@ -4,6 +4,12 @@ Updated 2026-12-03. The 1.0 build was done in nine phases (`PLAN.md`) and merged
 deleted. The results of the final check are in `RELEASE_CHECK.md`, and `docs/HANDOVER.md` is the hand-over summary.
 `NEXT_STEPS.md` is the list of what is left for the owner, with the latest measured numbers.
 
+## Procurement Copilot (branch `feat/procurement-copilot`, not pushed)
+
+Built overnight on its own branch: document Q&A with citations and a human-approved purchasing agent, off by default.
+`docs/copilot/REPORT.md` is the account of what works, what was and was not verified (nothing ran against real AWS or
+Pinecone) and what the owner must do next; `docs/copilot/SETUP.md` is the setup guide.
+
 ## State
 
 Branch `chore/finish-1.0` (cut from `main` at 46fac59, six commits, not merged, not pushed) adds the security bump and

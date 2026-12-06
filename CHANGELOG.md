@@ -3,6 +3,53 @@
 All notable changes to ProcuraFlow are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Procurement Copilot (off by default).** Document questions with citations and a purchasing agent that waits for a
+  person. With `COPILOT_ENABLED` unset nothing changes and none of its libraries is loaded.
+  - Upload PDF and text files for suppliers and contracts (existing upload validation and storage), indexed with
+    LangChain loaders and splitters into Pinecone, idempotent by content hash, with visible and retryable failures;
+    deleting a document removes its vectors. New permissions `copilot:ask`, `copilot:documents` and `copilot:agent`.
+  - `POST /copilot/ask` answers only from retrieved passages, cites document and page, says it does not know when
+    retrieval is weak, filters by what the signed-in user may read, and gives supplier portal accounts no access.
+  - A LangGraph purchasing agent for approved requests: it gathers catalog and contract prices, suppliers and the budget
+    through existing services, computes the recommendation in code from the database as `Decimal`, and stops for a
+    different person with `po:create` to approve. Approval re-checks the prices, is safe against double submission,
+    keeps separation of duties, and only then creates draft purchase orders through the existing request conversion.
+    State is kept in PostgreSQL (LangGraph's own checkpoint tables, prepared when the application starts; opening them
+    inside a request is limited to 30 seconds and answers 503 rather than waiting for ever).
+  - Document text is untrusted data and can never trigger a tool or an approval (tests include malicious documents).
+    Timeouts, bounded retries, per-user rate limits, a usage log of tokens, latency and estimated cost (no document
+    text or personal data), an audit event for every write, and no real provider call in demo mode.
+  - Per-person limits are taken atomically (a lock, then a reserved usage row), so concurrent requests cannot exceed
+    them, and the upload limit is counted from the audit log so deleting a document does not give the allowance back.
+  - A PDF is read in a child process stopped after `COPILOT_PDF_TIMEOUT_SECONDS` (default 60), so a hostile file cannot
+    stall the server; a refused or timed-out file is marked failed with a reason and can be retried.
+  - Indexing has a heartbeat: a document with no sign of life for 2 minutes is offered for retry, and a live job is never
+    run twice.
+  - The PDF reader runs with a minimal environment, at most two at a time on its own threads; Reject on a recommendation is
+    limited to the person who started it or someone with `po:create`; a document that stalls on its last attempt is closed
+    as failed with a reason; a second click on "Get a recommendation" returns the open run even at the last allowance;
+    after a failed open of the agent's state store, requests answer 503 at once for 5 seconds.
+  - `python -m app.cli.copilot_maintenance [--prune] [--requeue]`: removes old saved state of finished agent runs
+    (`COPILOT_CHECKPOINT_RETENTION_DAYS`, default 30; never a run awaiting a decision) in bounded batches and requeues
+    stalled documents. Meant for cron; does nothing while the Copilot is off.
+  - A Copilot page (ask with citations, documents with status, retry and delete) and a recommendation panel on approved
+    requests; the menu entry appears only when the Copilot is on and the person may use it.
+  - `python -m app.cli.copilot_eval`: retrieval hit rate, reciprocal rank, abstention, latency and embedding cost over
+    six invented contracts and 50 questions (`docs/copilot/eval/`); offline with fakes by default, in which case the
+    output starts with `NOT A REAL RESULT: fake providers`. How to run it for real: `docs/copilot/EVAL.md`.
+  - `python -m app.cli.copilot_smoke`: a one-off check of the real Bedrock and Pinecone setup with a cost estimate and a
+    typed confirmation; never run by the tests.
+  - Setup, least-privilege IAM and a budget alert: `docs/copilot/SETUP.md`; plan, decisions and the report of what was
+    and was not verified are beside it.
+- New dependencies, all pinned: `langchain-core`, `langchain-aws`, `langchain-text-splitters`, `langgraph`,
+  `langgraph-checkpoint-postgres`, `psycopg[binary,pool]` (for the agent's checkpoint store only), `pinecone`, `pypdf`.
+  `pydantic` moves from 2.10.3 to 2.10.6, the oldest release `langchain-aws` accepts.
+- One additive migration, `b7d2f4a6c8e0`: `copilot_documents`, `copilot_agent_runs` and `copilot_usage`.
+
 ## [1.0.0] - release date to be set when the release check passes
 
 Version 1.0.0 turns the earlier procurement, inventory and delivery tool into a complete, self-hosted procure-to-pay

@@ -1,0 +1,60 @@
+{
+  "documents": [
+    {
+      "file": "northwind-acme-supply.pdf",
+      "title": "Supply agreement, Northwind Traders and Acme Industrial",
+      "pages": [
+        "Supply agreement between Northwind Traders and Acme Industrial. The term is 24 months from signature. The agreement renews automatically for periods of 12 months unless either party gives notice 90 days before expiry. The governing law is the law of England and Wales.",
+        "Payment terms are net 45 days from the invoice date. Late payment carries interest at 1.5 percent per month. Invoices are issued in euros. A discount of 2 percent applies when an invoice is paid within 10 days.",
+        "The delivery lead time is 10 working days from the order. Orders above 5000 units ship free of charge to the main warehouse. Delivery terms are DAP Rotterdam. Risk passes to Northwind Traders on delivery.",
+        "The warranty period is 18 months from delivery. Defective goods are replaced within 15 working days. Acme Industrial's liability is capped at 200000 euros per contract year. Either party may terminate for convenience with 120 days written notice."
+      ]
+    },
+    {
+      "file": "bolt-fasteners-price-list.pdf",
+      "title": "Bolt Fasteners price list",
+      "pages": [
+        "Bolt Fasteners price list. Hex bolt M8 costs 0.12 per unit. Hex bolt M10 costs 0.19 per unit. Hex bolt M12 costs 0.27 per unit. A flat washer costs 0.02 per unit.",
+        "A volume discount of 8 percent applies above 10000 units and 12 percent above 50000 units. Prices are valid until 31 December 2027. The minimum order is 500 units. Bolts are packed in boxes of 250."
+      ]
+    },
+    {
+      "file": "contoso-logistics-services.pdf",
+      "title": "Freight services agreement, Contoso Logistics",
+      "pages": [
+        "Freight services agreement with Contoso Logistics. The scope is road freight within Germany and Poland. The contract starts on 1 March 2027 and runs for 36 months.",
+        "Service levels: the on-time delivery target is 98 percent. A penalty of 2 percent of the monthly fees applies for each full percentage point below the target, capped at 15 percent of the monthly fees.",
+        "Rates: a pallet transfer within Germany costs 38 euros per pallet and a transfer to Poland costs 52 euros per pallet. The fuel surcharge is adjusted every month with the diesel index.",
+        "The carrier holds cargo insurance of 1000000 euros. Claims must be reported within 7 days of delivery. Confidentiality obligations survive for 5 years after the end of the contract. The customer may audit the carrier once per year with 30 days notice."
+      ]
+    },
+    {
+      "file": "expense-and-purchasing-policy.pdf",
+      "title": "Expense and purchasing policy",
+      "pages": [
+        "This policy applies to all employees. Expense claims must be submitted within 30 days of the expense. Claims submitted later need the approval of the finance director.",
+        "Approval limits: purchases up to 500 euros need manager approval. Purchases from 500 to 5000 euros need the approval of the department head. Purchases above 5000 euros need the finance director. Three quotes are required above 2500 euros.",
+        "Travel: flights shorter than 6 hours are booked in economy class. The hotel limit is 150 euros per night in Europe. The daily meal allowance is 45 euros. A receipt is needed for any expense above 25 euros."
+      ]
+    },
+    {
+      "file": "supplier-code-of-conduct.pdf",
+      "title": "Supplier code of conduct",
+      "pages": [
+        "Suppliers must comply with all applicable laws. Child labour is prohibited and the minimum working age is 16 years. Workers must be free to leave their employment with reasonable notice.",
+        "Gifts above 50 euros must be declared to the buyer. Conflicts of interest must be disclosed in writing. Suppliers and their staff may report concerns through the whistleblowing hotline without fear of retaliation.",
+        "Suppliers must report their carbon emissions every year. ISO 14001 certification is expected within 24 months. Non-compliance can lead to suspension after a remedy period of 60 days."
+      ]
+    },
+    {
+      "file": "helios-it-services-agreement.pdf",
+      "title": "IT support agreement, Helios Software",
+      "pages": [
+        "Helios Software provides helpdesk support for 250 users. The service starts on 1 January 2027 and the term is 12 months.",
+        "Support hours are weekdays from 08:00 to 18:00 CET. For priority 1 incidents the response time is 30 minutes and the resolution target is 4 hours. For priority 2 incidents the response time is 2 hours.",
+        "The monthly fee is 7500 euros. Tickets above 400 per month cost 12 euros each. The annual price increase is limited to 3 percent.",
+        "Helios acts as a data processor and stores data in the EU only. Personal data breaches are reported within 24 hours. Data is returned or deleted within 30 days of termination."
+      ]
+    }
+  ]
+}

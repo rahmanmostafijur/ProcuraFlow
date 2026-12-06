@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 
 import { useApprovalQueue } from "@/api/approvals";
+import { useCopilotStatus } from "@/api/copilot";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
@@ -17,8 +18,10 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   const { hasPermission } = useAuth();
   const { data: queue } = useApprovalQueue(1, 1);
   const waitingCount = queue?.total ?? 0;
+  const { data: copilot } = useCopilotStatus();
+  const copilotAvailable = Boolean(copilot?.enabled && (copilot.can_ask || copilot.can_manage_documents));
 
-  const visible = isNavItemVisible(hasPermission);
+  const visible = isNavItemVisible(hasPermission, copilotAvailable);
   const groups = NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter(visible) })).filter(
     (group) => group.items.length > 0,
   );

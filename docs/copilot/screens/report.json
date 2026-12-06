@@ -1,0 +1,176 @@
+[
+  {
+    "label": "ask empty 375-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "answer 375-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "no answer 375-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "documents 375-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "starter 375-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "approver 375-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "confirm 375-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "ask empty 375-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "answer 375-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "no answer 375-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "documents 375-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "starter 375-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "approver 375-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "confirm 375-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "ask empty 1920-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "answer 1920-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "no answer 1920-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "documents 1920-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "starter 1920-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "approver 1920-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "confirm 1920-light",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "ask empty 1920-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "answer 1920-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "no answer 1920-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "documents 1920-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "starter 1920-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "approver 1920-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "confirm 1920-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  },
+  {
+    "label": "approved 1920-dark",
+    "violations": [],
+    "overflowX": 0,
+    "errors": []
+  }
+]

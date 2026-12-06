@@ -1,6 +1,7 @@
 import { Suspense, useMemo, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
+import { useCopilotStatus } from "@/api/copilot";
 import { searchEverything } from "@/api/search";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import type { PaletteAction } from "@/components/ui/command-palette/palette-types";
@@ -26,19 +27,23 @@ export function AppShell() {
 function Shell() {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
+  const { data: copilot } = useCopilotStatus();
+  const copilotAvailable = Boolean(copilot?.enabled && (copilot.can_ask || copilot.can_manage_documents));
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Every page the user may open is a palette action, so the palette doubles as quick navigation.
   const actions = useMemo<PaletteAction[]>(
     () =>
-      NAV_GROUPS.flatMap((group) => group.items.filter(isNavItemVisible(hasPermission))).map((item) => ({
-        id: `go-${item.to}`,
-        label: `Go to ${item.label}`,
-        keywords: [item.label],
-        run: () => navigate(item.to),
-      })),
-    [hasPermission, navigate],
+      NAV_GROUPS.flatMap((group) => group.items.filter(isNavItemVisible(hasPermission, copilotAvailable))).map(
+        (item) => ({
+          id: `go-${item.to}`,
+          label: `Go to ${item.label}`,
+          keywords: [item.label],
+          run: () => navigate(item.to),
+        }),
+      ),
+    [hasPermission, copilotAvailable, navigate],
   );
 
   return (

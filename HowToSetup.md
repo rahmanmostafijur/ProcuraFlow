@@ -61,6 +61,7 @@ Settings you must understand before going beyond your own machine:
 | `SMTP_HOST` and related | Without `SMTP_HOST`, emails are queued in the outbox and logged, not sent. |
 | `SEED_DEMO_DATA` | Sample suppliers and products. Off in staging and production unless you set it. |
 | Database password | Outside development and test the password in `DATABASE_URL` (and `MIGRATION_DATABASE_URL`) must exist, be at least 8 characters and not a common default (`procuraflow`, `postgres`, `password`, `admin`, ...), or the API refuses to start. With Compose this is `POSTGRES_PASSWORD`. |
+| `COPILOT_ENABLED` and the other `COPILOT_*` settings | Optional document questions and purchasing recommendations, **off by default**. With `COPILOT_ENABLED=true` and the default `aws` provider the API refuses to start unless `COPILOT_CHAT_MODEL_ID`, `COPILOT_EMBEDDING_MODEL_ID`, `COPILOT_PINECONE_API_KEY` and `COPILOT_PINECONE_INDEX_NAME` are set. AWS credentials come from the standard AWS chain (a role, or `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`), not from these settings. Full setup: [docs/copilot/SETUP.md](docs/copilot/SETUP.md). |
 | `DEMO_MODE`, `ALLOW_DEMO_IN_PRODUCTION`, `DEMO_PASSWORD` | Public demo: sign in as a role without a password, destructive admin actions blocked, email only logged. **Never on an installation with real data.** `DEMO_MODE=true` with `ENVIRONMENT=production` is refused unless `ALLOW_DEMO_IN_PRODUCTION=true`. `DEMO_PASSWORD` (12 or more characters) is optional; unset, it is derived from `JWT_SECRET_KEY`. |
 
 Never commit a real `.env` (it is git-ignored) and never paste secrets into issues or screenshots.
@@ -257,7 +258,7 @@ Whether the first sign-in forces a password change is not verified here; change 
 
 ## 8. Scheduled jobs
 
-Two commands are meant for cron. Run them inside the backend container:
+Two commands are meant for cron (a third, `copilot_maintenance`, only if you use the Copilot). Run them inside the backend container:
 
 ```bash
 docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.daily_jobs
@@ -266,6 +267,10 @@ docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend pyth
 
 - `daily_jobs`: creates notifications for expiring supplier documents and overdue approvals. Run once a day.
 - `send_emails`: retries queued messages (after a mail outage). Run every few minutes if you rely on email.
+- `copilot_maintenance` (only with `COPILOT_ENABLED=true`; it does nothing otherwise): `python -m app.cli.copilot_maintenance` removes the
+  saved state of finished agent runs older than `COPILOT_CHECKPOINT_RETENTION_DAYS` (30) and puts documents whose indexing
+  stalled back in the queue. Run it once a day. `--requeue` alone is cheap and may run every few minutes so a stalled
+  document is indexed again without anyone pressing Retry; `--prune` alone does only the cleanup.
 
 Example crontab (adjust the path):
 
@@ -273,6 +278,7 @@ Example crontab (adjust the path):
 10 6 * * *   cd /opt/procuraflow && docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.daily_jobs
 */10 * * * * cd /opt/procuraflow && docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.send_emails
 15 2 * * *   /opt/procuraflow/deploy/backup.sh >> /var/log/procuraflow-backup.log 2>&1
+30 3 * * *   cd /opt/procuraflow && docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.copilot_maintenance
 ```
 
 A demo installation (`DEMO_MODE=true`) restores its data nightly with `python -m app.cli.demo_reset --confirm <database>`,
@@ -411,6 +417,8 @@ docker run --rm -p 8000:8000 -e ENVIRONMENT=production \
 | `localhost` is very slow on Windows | Use `127.0.0.1` in database URLs. |
 | `pytest` cannot connect | `TEST_DATABASE_URL` missing or the test database does not exist (section 5). |
 | `alembic upgrade head` hangs behind a pooler | Set `MIGRATION_DATABASE_URL` to the direct connection string. |
+| The API refuses to start with `COPILOT_ENABLED=true with COPILOT_PROVIDER=aws needs these settings` | Fill the four named settings, or unset `COPILOT_ENABLED`. For development without AWS use `COPILOT_PROVIDER=fake` with `ENVIRONMENT=development` (canned answers, nothing leaves the machine). |
+| The Copilot answers 502 or 503, or purchasing runs fail | See the troubleshooting table in [docs/copilot/SETUP.md](docs/copilot/SETUP.md); the server log holds the provider's error code. |
 | Emails never arrive | `SMTP_HOST` is unset (messages are only logged), or the SMTP settings are wrong. Check the `email_outbox` table for the last error and run `python -m app.cli.send_emails`. |
 | Port 80 or 443 already in use | Another web server runs on the host. Stop it or change the published ports in the compose file (certificate issuance needs 80 and 443 reachable from the internet). |
 | Caddy cannot bind ports as a non-root user | The Caddy image grants the binary the capability to bind low ports; if your runtime drops it, add `cap_add: [NET_BIND_SERVICE]` to the `caddy` service. Not verified on every runtime. |

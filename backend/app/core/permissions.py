@@ -27,6 +27,9 @@ PERMISSIONS: dict[str, str] = {
     "gdpr:manage": "Export and anonymise personal data",
     "supplier:bank_details": "Request and approve changes to a supplier's bank details",
     "portal:access": "Use the supplier portal (supplier accounts only)",
+    "copilot:ask": "Ask the Procurement Copilot questions about uploaded documents",
+    "copilot:documents": "Upload, remove and re-index the documents the Copilot reads",
+    "copilot:agent": "Start and review Copilot purchasing recommendations (approving also needs po:create)",
 }
 
 # Held only by supplier accounts. Internal roles, admin included, never get it: the portal is a separate area.
@@ -51,6 +54,9 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "catalog:manage",
         "invoice:read",
         "invoice:write",
+        "copilot:ask",
+        "copilot:documents",
+        "copilot:agent",
     ],
     "purchasing_officer": [
         "po:create",
@@ -60,6 +66,8 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "budget:read",
         "invoice:read",
         "invoice:write",
+        "copilot:ask",
+        "copilot:agent",
     ],
     "warehouse_manager": ["inventory:write", "request:create"],
     "finance": [
@@ -78,6 +86,7 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "payment:export",
         "export:read",
         "supplier:bank_details",
+        "copilot:ask",
     ],
     "department_manager": ["request:create", "request:approve", "budget:read", "budget:request_transfer"],
     "employee": ["request:create"],

@@ -73,6 +73,7 @@ async def test_migrations_round_trip_on_a_fresh_database(scratch_database_url: s
     _alembic(scratch_database_url, "upgrade", "head")
     upgraded_tables, _ = await _schema(scratch_database_url)
     assert {"users", "purchase_orders", "refresh_tokens", "login_failures"} <= upgraded_tables
+    assert {"copilot_documents", "copilot_usage", "copilot_agent_runs"} <= upgraded_tables
 
     _alembic(scratch_database_url, "downgrade", "base")
     downgraded_tables, leftover_enums = await _schema(scratch_database_url)

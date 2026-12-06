@@ -18,6 +18,7 @@ from app.models.supplier import Supplier
 from app.models.supplier_document import SupplierDocument
 from app.models.supplier_invoice import SupplierInvoice
 from app.models.user import User
+from tests.conftest_copilot import CopilotEnv
 from tests.flow_helpers import API
 from tests.invoice_helpers import Staff
 from tests.portal_helpers import (
@@ -77,8 +78,9 @@ async def test_the_route_enumeration_sees_the_whole_application() -> None:
 
 
 async def test_a_supplier_account_is_refused_by_every_internal_endpoint(
-    client: AsyncClient, tenants: tuple[Tenant, Tenant]
+    client: AsyncClient, tenants: tuple[Tenant, Tenant], copilot: CopilotEnv
 ) -> None:
+    # ``copilot`` switches the Copilot on, so its routes are swept too instead of answering 404 as "off".
     supplier_headers = tenants[0].headers
     internal = [op for op in _operations() if not op[1].startswith(EXCLUDED_PREFIXES)]
     public = {(method, path) for method, path, signed_in in internal if not signed_in}
@@ -97,7 +99,8 @@ async def test_a_supplier_account_is_refused_by_every_internal_endpoint(
     assert len(internal) > 100
 
 
-async def test_every_internal_endpoint_still_needs_a_sign_in(client: AsyncClient) -> None:
+async def test_every_internal_endpoint_still_needs_a_sign_in(client: AsyncClient, copilot: CopilotEnv) -> None:
+    # The Copilot is on here so its routes are swept too; the permission check runs before any provider is built.
     unauthenticated = []
 
     for method, path, signed_in in _operations():

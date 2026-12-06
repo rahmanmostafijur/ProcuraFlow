@@ -28,6 +28,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/toast-context";
+import { AgentRunPanel } from "@/features/copilot/AgentRunPanel";
 import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
@@ -68,54 +69,57 @@ function requestSteps(request: PurchaseRequest): LifecycleStep[] {
 
 function LinesCard({ request }: { request: PurchaseRequest }) {
   return (
-    <Card className="overflow-x-auto lg:col-span-2">
-      <table className="min-w-full divide-y divide-border text-sm">
-        <thead className="bg-bg text-left text-caption uppercase text-text-secondary">
-          <tr>
-            <th className="px-4 py-3">Description</th>
-            <th className="px-4 py-3 text-right">Quantity</th>
-            <th className="px-4 py-3 text-right">Unit price</th>
-            <th className="px-4 py-3 text-right">Line total</th>
-            <th className="px-4 py-3">Order</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {request.lines.map((line) => (
-            <tr key={line.id}>
-              <td className="px-4 py-3">{line.description}</td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {line.quantity} {line.unit}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {formatCurrency(line.estimated_unit_price, request.currency_code)}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">
-                {formatCurrency(line.line_total, request.currency_code)}
-              </td>
-              <td className="px-4 py-3">
-                {line.converted_po_id !== null ? (
-                  <Link to={`/purchase-orders/${line.converted_po_id}`} className="text-brand hover:underline">
-                    View order
-                  </Link>
-                ) : (
-                  "—"
-                )}
-              </td>
+    <Card className="lg:col-span-2">
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable regions must be focusable */}
+      <div className="overflow-x-auto" role="region" aria-label="Request lines" tabIndex={0}>
+        <table className="min-w-full divide-y divide-border text-sm">
+          <thead className="bg-bg text-left text-caption uppercase text-text-secondary">
+            <tr>
+              <th className="px-4 py-3">Description</th>
+              <th className="px-4 py-3 text-right">Quantity</th>
+              <th className="px-4 py-3 text-right">Unit price</th>
+              <th className="px-4 py-3 text-right">Line total</th>
+              <th className="px-4 py-3">Order</th>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="bg-bg font-semibold">
-            <td className="px-4 py-3" colSpan={3}>
-              Estimated total
-            </td>
-            <td className="px-4 py-3 text-right tabular-nums">
-              {formatCurrency(request.estimated_total, request.currency_code)}
-            </td>
-            <td />
-          </tr>
-        </tfoot>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {request.lines.map((line) => (
+              <tr key={line.id}>
+                <td className="px-4 py-3">{line.description}</td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {line.quantity} {line.unit}
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {formatCurrency(line.estimated_unit_price, request.currency_code)}
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {formatCurrency(line.line_total, request.currency_code)}
+                </td>
+                <td className="px-4 py-3">
+                  {line.converted_po_id !== null ? (
+                    <Link to={`/purchase-orders/${line.converted_po_id}`} className="text-brand hover:underline">
+                      View order
+                    </Link>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="bg-bg font-semibold">
+              <td className="px-4 py-3" colSpan={3}>
+                Estimated total
+              </td>
+              <td className="px-4 py-3 text-right tabular-nums">
+                {formatCurrency(request.estimated_total, request.currency_code)}
+              </td>
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </Card>
   );
 }
@@ -203,6 +207,8 @@ export function RequestDetailPage() {
           footer={request.notes ? <p className="whitespace-pre-wrap">{request.notes}</p> : undefined}
         />
       </div>
+
+      <AgentRunPanel requestId={request.id} requestStatus={request.status} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ApprovalTimeline documentType="purchase_request" documentId={request.id} />

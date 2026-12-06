@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
@@ -7,6 +8,7 @@ import type { AccessTokenResponse, User } from "@/api/types";
 import { AuthContext } from "./auth-context";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   // Without a session hint there is nothing to restore, so the app is ready from the first render.
   const [isLoading, setIsLoading] = useState(hasSessionHint);
@@ -59,9 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(null);
     setSessionHint(false);
     setUser(null);
+    // Nothing fetched for this person (permissions, documents, runs) may show for the next one who signs in.
+    queryClient.clear();
     // Best effort: the user is signed out locally either way, and the cookie expires on its own.
     void apiClient.post("/auth/logout").catch(() => undefined);
-  }, []);
+  }, [queryClient]);
 
   const hasPermission = useCallback(
     (code: string) => user?.role.permissions.some((permission) => permission.code === code) ?? false,

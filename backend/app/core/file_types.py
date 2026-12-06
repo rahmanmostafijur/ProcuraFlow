@@ -8,6 +8,7 @@ PNG = "png"
 JPEG = "jpg"
 XLSX = "xlsx"
 CSV = "csv"
+TXT = "txt"
 
 # kind -> (content type served back, extension used in the storage key)
 KINDS: dict[str, tuple[str, str]] = {
@@ -16,8 +17,12 @@ KINDS: dict[str, tuple[str, str]] = {
     JPEG: ("image/jpeg", "jpg"),
     XLSX: ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
     CSV: ("text/csv", "csv"),
+    TXT: ("text/plain", "txt"),
 }
-ATTACHMENT_KINDS = frozenset(KINDS)
+# Plain text is recognised only when a caller asks for it, so attachments and supplier documents behave as before.
+ATTACHMENT_KINDS = frozenset(KINDS) - {TXT}
+# What the Copilot reads: a PDF with a text layer, or plain text.
+COPILOT_KINDS = frozenset({PDF, TXT})
 # Scans and photos of paperwork: what suppliers upload as invoices and compliance documents.
 DOCUMENT_KINDS = frozenset({PDF, PNG, JPEG})
 
@@ -47,16 +52,24 @@ def _is_xlsx(data: bytes) -> bool:
     return names >= _XLSX_REQUIRED_PARTS
 
 
-def _is_csv(data: bytes) -> bool:
-    """Plain UTF-8 text without binary control characters. A CSV has no signature, so this is the whole check."""
+def _plain_text(data: bytes) -> str | None:
+    """The text when the bytes are UTF-8 without binary control characters and are not markup; otherwise None."""
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return False
+        return None
     stripped = text.strip()
     if not stripped or stripped.startswith("<"):  # empty, or markup rather than data
-        return False
+        return None
     if not all(char >= " " or char in _ALLOWED_CONTROL_CHARACTERS for char in text):
+        return None
+    return stripped
+
+
+def _is_csv(data: bytes) -> bool:
+    """Plain text whose first line has a delimiter. A CSV has no signature, so this is the whole check."""
+    stripped = _plain_text(data)
+    if stripped is None:
         return False
     # Without a delimiter in the header line it is just some text (a truncated PDF header, a note), not a table.
     first_line = stripped.splitlines()[0]
@@ -71,8 +84,10 @@ def detect_file_type(data: bytes, allowed: frozenset[str]) -> tuple[str, str] | 
             kind = signed_kind
             break
     else:
-        if data.startswith(_ZIP_SIGNATURE) and _is_xlsx(data):
-            kind = XLSX
-        elif not data.startswith(_ZIP_SIGNATURE) and _is_csv(data):
+        if data.startswith(_ZIP_SIGNATURE):
+            kind = XLSX if _is_xlsx(data) else None
+        elif _is_csv(data) and (CSV in allowed or TXT not in allowed):
             kind = CSV
+        elif TXT in allowed and _plain_text(data) is not None:
+            kind = TXT
     return KINDS[kind] if kind in allowed else None

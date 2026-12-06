@@ -59,7 +59,10 @@ export function Tabs({ tabs, label, value, defaultValue, onChange, orientation =
         role="tablist"
         aria-label={label}
         aria-orientation={orientation}
-        className={cn("flex gap-1 border-border", isVertical ? "flex-col border-r pr-2" : "overflow-x-auto border-b")}
+        className={cn(
+          "flex gap-1 border-border",
+          isVertical ? "flex-col border-r pr-2" : "overflow-x-auto border-b pb-px",
+        )}
       >
         {tabs.map((tab) => {
           const isSelected = tab.id === selected;
