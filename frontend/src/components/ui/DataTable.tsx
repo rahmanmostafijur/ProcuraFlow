@@ -222,7 +222,7 @@ export function DataTable<T>({
         className={cn("overflow-auto", FOCUS_RING, stickyHeader && maxHeightClass)}
       >
         <table
-          className="min-w-full divide-y divide-border text-sm text-text-primary"
+          className="min-w-full divide-y divide-border text-cell text-text-primary"
           aria-busy={isLoading || undefined}
         >
           {caption && <caption className="sr-only">{caption}</caption>}
@@ -288,8 +288,9 @@ export function DataTable<T>({
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                     onKeyDown={onRowClick ? (event) => onRowKeyDown(event, row) : undefined}
                     className={cn(
-                      isSelected && "bg-brand-subtle",
-                      onRowClick && cn("cursor-pointer hover:bg-bg", FOCUS_RING, "focus-visible:ring-inset"),
+                      "transition-colors duration-fast ease-standard hover:bg-bg",
+                      isSelected && "bg-brand-subtle hover:bg-brand-subtle",
+                      onRowClick && cn("cursor-pointer", FOCUS_RING, "focus-visible:ring-inset"),
                     )}
                   >
                     {selectable && (

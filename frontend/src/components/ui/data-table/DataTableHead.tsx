@@ -38,7 +38,7 @@ export function DataTableHead<T>({
   const th = cn(
     "bg-bg text-left text-caption uppercase text-text-secondary",
     cellPadding,
-    sticky && "sticky top-0 z-10",
+    sticky && "sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)]",
   );
   const hasFilters = columns.some((column) => column.filterable);
 
@@ -72,7 +72,7 @@ export function DataTableHead<T>({
                   type="button"
                   onClick={() => onSort(id)}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-control uppercase hover:text-text-primary",
+                    "inline-flex items-center gap-1 rounded-control uppercase transition-colors duration-fast ease-standard hover:text-text-primary active:text-brand",
                     column.isAmount && "flex-row-reverse",
                     FOCUS_RING,
                   )}
