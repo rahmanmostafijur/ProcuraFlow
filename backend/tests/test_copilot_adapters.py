@@ -46,9 +46,11 @@ class _Chat:
     def __init__(self, reply: Any = None, error: Exception | None = None) -> None:
         self.reply, self.error = reply, error
         self.messages: list[Any] = []
+        self.options: dict[str, Any] = {}
 
-    async def ainvoke(self, messages: list[Any]) -> Any:
+    async def ainvoke(self, messages: list[Any], **options: Any) -> Any:
         self.messages = messages
+        self.options = options
         if self.error:
             raise self.error
         return self.reply

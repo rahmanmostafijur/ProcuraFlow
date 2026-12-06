@@ -63,7 +63,9 @@ class BedrockChatModel:
 
     async def complete(self, system: str, user: str, *, max_output_tokens: int) -> ChatReply:
         try:
-            message = await self._model.ainvoke([SystemMessage(content=system), HumanMessage(content=user)])
+            message = await self._model.ainvoke(
+                [SystemMessage(content=system), HumanMessage(content=user)], max_tokens=max_output_tokens
+            )
         except Exception as error:
             raise translate_error(error) from error
         text = _text_of(message.content).strip()
@@ -110,7 +112,9 @@ class BedrockEmbeddingModel:
         return self._checked(vector)
 
 
-def build_chat_model(settings: Settings) -> BedrockChatModel:
+def build_chat_model(settings: Settings, client: Any = None) -> BedrockChatModel:
+    """The chat model. ``client`` is a boto3 ``bedrock-runtime`` client; left out, langchain-aws makes one from the
+    standard credential chain. A test passes a stub, so the real LangChain class runs without any AWS access."""
     from langchain_aws import ChatBedrockConverse  # noqa: PLC0415 - loaded only when this provider is selected
 
     model_id = settings.copilot_chat_model_id or ""
@@ -121,11 +125,13 @@ def build_chat_model(settings: Settings) -> BedrockChatModel:
         temperature=0,
         timeout=settings.copilot_request_timeout_seconds,
         max_retries=0,
+        client=client,
     )
     return BedrockChatModel(model, model_id)
 
 
-def build_embedding_model(settings: Settings) -> BedrockEmbeddingModel:
+def build_embedding_model(settings: Settings, client: Any = None) -> BedrockEmbeddingModel:
+    """The embedding model; ``client`` as for ``build_chat_model``."""
     from langchain_aws import BedrockEmbeddings  # noqa: PLC0415 - loaded only when this provider is selected
 
     model_id = settings.copilot_embedding_model_id or ""
@@ -134,5 +140,6 @@ def build_embedding_model(settings: Settings) -> BedrockEmbeddingModel:
         region_name=settings.copilot_aws_region,
         dimensions=settings.copilot_embedding_dimension,
         normalize=True,
+        client=client,
     )
     return BedrockEmbeddingModel(embeddings, model_id, settings.copilot_embedding_dimension)
