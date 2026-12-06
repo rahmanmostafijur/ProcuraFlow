@@ -5,7 +5,8 @@ uvicorn[standard]==0.32.1
 sqlalchemy==2.0.36
 asyncpg==0.30.0
 alembic==1.14.0
-pydantic==2.10.3
+# 2.10.6 is the oldest release langchain-aws accepts; the rest of 2.10.x is unchanged for the application.
+pydantic==2.10.6
 pydantic-settings==2.6.1
 email-validator==2.2.0
 pyjwt==2.15.1
@@ -20,3 +21,13 @@ tzdata==2026.5
 # Branded purchase order PDFs and sandboxed email templates.
 reportlab==4.4.4
 jinja2==3.1.6
+# Procurement Copilot (docs/copilot/). Provider libraries load only when COPILOT_ENABLED=true.
+langchain-core==1.9.1
+langchain-aws==1.10.0
+langchain-text-splitters==1.2.0
+langgraph==1.2.25
+langgraph-checkpoint-postgres==3.2.1
+# Driver for the LangGraph checkpoint store only; the application itself keeps asyncpg.
+psycopg[binary,pool]==3.3.9
+pinecone==10.3.0
+pypdf==7.2.0
