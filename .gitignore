@@ -19,6 +19,7 @@ Thumbs.db
 ## Env files (never commit real secrets)
 .env
 .env.local
+.env.*.local
 
 ## Build output
 frontend/*.tsbuildinfo
@@ -26,5 +27,30 @@ frontend/vite.config.js
 frontend/vite.config.d.ts
 backend/var/
 
-## Visual QA captures (regenerate with npm run qa:capture; the report is kept)
-docs/qa-screens/*/
+## Visual QA captures and reports (regenerate with npm run qa:capture)
+docs/qa-screens/
+
+## Caches and generated output
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+__pycache__/
+*.tsbuildinfo
+frontend/build/
+coverage/
+.coverage
+coverage.xml
+htmlcov/
+playwright-report/
+test-results/
+.vite/
+
+## Logs, local databases and dumps
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+*.tmp
+*.orig
