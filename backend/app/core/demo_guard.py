@@ -111,6 +111,10 @@ DEMO_RULES: tuple[DemoRule, ...] = (
     DemoRule("POST", _compiled(r"/gdpr/suppliers/\d+/contact/anonymise"), "Personal data cannot be anonymised"),
     DemoRule("PATCH", _compiled(r"/company-settings"), "These company settings stay fixed", _touches_protected_setting),
     DemoRule("DELETE", _compiled(r"/exchange-rates/\d+"), "Exchange rates cannot be deleted"),
+    # Every Copilot action that writes (ask, upload, retry, start, approve) would call an AI provider or store a
+    # visitor's file. The providers are also refused in demo mode at build time; this keeps the request from starting.
+    DemoRule("POST", _compiled(r"/copilot(/.*)?"), "The Copilot is not available in the demo"),
+    DemoRule("DELETE", _compiled(r"/copilot(/.*)?"), "The Copilot is not available in the demo"),
 )
 
 
