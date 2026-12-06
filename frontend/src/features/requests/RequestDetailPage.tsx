@@ -24,7 +24,7 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LifecycleStepper, type LifecycleStep } from "@/components/ui/LifecycleStepper";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/toast-context";
@@ -67,35 +67,54 @@ function requestSteps(request: PurchaseRequest): LifecycleStep[] {
   }));
 }
 
+/** The shape of the page while the request loads: header, stepper, lines and summary. */
+function RequestSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <Skeleton className="h-20 w-full" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Skeleton className="h-48 w-full lg:col-span-2" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+      <span className="sr-only">Loading request…</span>
+    </div>
+  );
+}
+
 function LinesCard({ request }: { request: PurchaseRequest }) {
   return (
     <Card className="lg:col-span-2">
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable regions must be focusable */}
       <div className="overflow-x-auto" role="region" aria-label="Request lines" tabIndex={0}>
-        <table className="min-w-full divide-y divide-border text-sm">
+        <table className="min-w-full divide-y divide-border text-cell">
+          <caption className="sr-only">Request lines</caption>
           <thead className="bg-bg text-left text-caption uppercase text-text-secondary">
             <tr>
-              <th className="px-4 py-3">Description</th>
-              <th className="px-4 py-3 text-right">Quantity</th>
-              <th className="px-4 py-3 text-right">Unit price</th>
-              <th className="px-4 py-3 text-right">Line total</th>
-              <th className="px-4 py-3">Order</th>
+              <th className="px-4 py-2.5">Description</th>
+              <th className="px-4 py-2.5 text-right">Quantity</th>
+              <th className="px-4 py-2.5 text-right">Unit price</th>
+              <th className="px-4 py-2.5 text-right">Line total</th>
+              <th className="px-4 py-2.5">Order</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {request.lines.map((line) => (
               <tr key={line.id}>
-                <td className="px-4 py-3">{line.description}</td>
-                <td className="px-4 py-3 text-right tabular-nums">
+                <td className="px-4 py-2.5">{line.description}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums">
                   {line.quantity} {line.unit}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums">
+                <td className="px-4 py-2.5 text-right tabular-nums">
                   {formatCurrency(line.estimated_unit_price, request.currency_code)}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums">
+                <td className="px-4 py-2.5 text-right tabular-nums">
                   {formatCurrency(line.line_total, request.currency_code)}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-2.5">
                   {line.converted_po_id !== null ? (
                     <Link to={`/purchase-orders/${line.converted_po_id}`} className="text-brand hover:underline">
                       View order
@@ -109,10 +128,10 @@ function LinesCard({ request }: { request: PurchaseRequest }) {
           </tbody>
           <tfoot>
             <tr className="bg-bg font-semibold">
-              <td className="px-4 py-3" colSpan={3}>
+              <td className="px-4 py-2.5" colSpan={3}>
                 Estimated total
               </td>
-              <td className="px-4 py-3 text-right tabular-nums">
+              <td className="px-4 py-2.5 text-right tabular-nums">
                 {formatCurrency(request.estimated_total, request.currency_code)}
               </td>
               <td />
@@ -142,8 +161,20 @@ export function RequestDetailPage() {
   const rejectAction = useRejectRequest();
   const convert = useConvertRequest();
 
-  if (isLoading) return <LoadingState label="Loading request…" />;
-  if (isError || !request) return <ErrorState message="Request not found." />;
+  if (isLoading) return <RequestSkeleton />;
+  if (isError || !request) {
+    return (
+      <ErrorState
+        title="This request could not be opened"
+        message="Request not found."
+        action={
+          <Link to="/requests" className="text-sm font-medium text-brand underline-offset-2 hover:underline">
+            Back to requests
+          </Link>
+        }
+      />
+    );
+  }
 
   const isOwner = user !== null && request.requester.id === user.id && hasPermission("request:create");
   const isEditable = request.status === "draft" || request.status === "rejected";

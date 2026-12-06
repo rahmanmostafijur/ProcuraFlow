@@ -6,6 +6,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/utils";
 
 import { CompanyMark } from "./CompanyMark";
+import { SidebarFoot } from "./SidebarFoot";
 import { SidebarNav } from "./SidebarNav";
 
 const COLLAPSED_KEY = "pf-sidebar-collapsed";
@@ -40,7 +41,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "hidden h-full shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-base ease-standard md:flex",
+        "hidden h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-base ease-standard md:flex",
         collapsed ? "w-16" : "w-60",
       )}
     >
@@ -57,6 +58,7 @@ export function Sidebar() {
         />
       </div>
       <SidebarNav collapsed={collapsed} />
+      {!collapsed && <SidebarFoot />}
     </aside>
   );
 }

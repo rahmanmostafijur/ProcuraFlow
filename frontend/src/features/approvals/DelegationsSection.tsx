@@ -84,7 +84,7 @@ export function DelegationsSection() {
       },
     },
     {
-      header: "",
+      header: "Action",
       accessor: (row) =>
         row.revoked_at || row.ends_on < today ? null : (
           <Button

@@ -50,11 +50,27 @@ All notable changes to ProcuraFlow are recorded here. The format follows
   `pydantic` moves from 2.10.3 to 2.10.6, the oldest release `langchain-aws` accepts.
 - One additive migration, `b7d2f4a6c8e0`: `copilot_documents`, `copilot_agent_runs` and `copilot_usage`.
 
+### Changed
+
+- **Frontend redesign, stage 1 (foundation).** The brand moves from emerald to teal in light and dark; green is kept for
+  status only. Inter (variable, `@fontsource-variable/inter`, pinned) replaces Plus Jakarta Sans. Base controls, cards,
+  dialogs, the data table and the command palette are restyled (flat bordered cards, one soft menu shadow, 120 to 200 ms
+  motion that is fully off under reduced motion), and every record status, including Copilot runs and documents, has a
+  chip with a word. `npm run check:contrast` now checks 114 pairings. No backend, permission or API change. Notes:
+  `docs/redesign/STAGE-NOTES.md`.
+- **Frontend redesign, stage 2 (shell, dashboard, requests, approvals).** The sidebar marks the current page with a bar
+  and a tint, shows the approval count, and ends with a Copilot card (only while the Copilot is on and the person may
+  use it) and the version. The top bar has search with its shortcut, notifications, the theme toggle and an account menu
+  with company, base currency and fiscal-year start. The dashboard greets the person, links its stat tiles to the lists
+  they count, charts spend by supplier and by month, and lists what needs the person's attention; overdue payables and
+  invoice exceptions show only for people who may read invoices. The requests list and the approvals queue are dense,
+  sortable tables with readable status chips. No backend, permission or API change.
+
 ## [1.0.0] - release date to be set when the release check passes
 
 Version 1.0.0 turns the earlier procurement, inventory and delivery tool into a complete, self-hosted procure-to-pay
-application for small and mid-size companies. It was built in the phases of `PLAN.md`, one commit per step. The
-results of the final checks, and what was and was not verified in a browser, are in `RELEASE_CHECK.md`.
+application for small and mid-size companies. It was built in nine phases, one commit per step. Known limits, the owner's
+decisions and what was and was not verified are in `docs/limits-and-decisions.md`.
 
 ### Added
 
@@ -94,7 +110,7 @@ results of the final checks, and what was and was not verified in a browser, are
   endpoint for the command palette, and every screen redesigned with a grouped sidebar, document pages (request, PO,
   invoice, payment run) and an invoice page. A Playwright capture (`npm run qa:capture`) takes every page at three
   viewport sizes in light and dark with axe-core, overflow and console checks (204 captures, none with findings after
-  the fixes logged in `DESIGN_REVIEW.md`), and axe-core also runs in the frontend tests.
+  the fixes), and axe-core also runs in the frontend tests.
 - **Landing page and demo mode (phase 8).** A public landing page at `/` (Lighthouse on the production build:
   performance 94, accessibility 100, best practices 100, SEO 100). `DEMO_MODE=true` gives one-click sign-in for every
   role including two supplier-portal accounts, blocks destructive admin actions, and only logs outgoing email;
@@ -127,7 +143,7 @@ results of the final checks, and what was and was not verified in a browser, are
 
 ### Known limits and decisions to review
 
-Listed in `PLAN.md` ("Decisions to review") and `HANDOFF.md`. Notably: a rejected purchase order ends as `cancelled`
+Listed in `docs/limits-and-decisions.md`. Notably: a rejected purchase order ends as `cancelled`
 with the reason kept; approval rules exist only in demo data until an admin adds them; SMTP credentials live in
 environment variables; the role matrix is defined in code; account numbers are stored unencrypted; payment files cover
 EUR (SEPA) and USD (NACHA) only; supplier emails carry PO details but not the PDF; purchase order lines show a
@@ -136,4 +152,4 @@ product id, not a name, because the order item response carries only `product_id
 ### Baseline
 
 The 1.0.0 work started from the application as of commit `06d6cfe` (suppliers, products, purchase orders, inventory
-ledger, deliveries, dashboard, reports, RBAC, audit log). See `docs/WORKLOG.md` and `docs/changes/` for its history.
+ledger, deliveries, dashboard, reports, RBAC, audit log). Its history is in `git log`.

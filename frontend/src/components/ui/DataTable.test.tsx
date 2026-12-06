@@ -236,4 +236,21 @@ describe("DataTable", () => {
     fireEvent.click(screen.getByRole("button", { name: /Name/ }));
     expect(screen.getByRole("status")).toHaveTextContent("5 rows, sorted by Name ascending");
   });
+
+  it("applies a column's header class to its header cell and its class to its body cells", () => {
+    const cols: Column<Row>[] = [
+      { header: "Name", accessor: (r) => r.name },
+      {
+        header: "Status",
+        accessor: (r) => r.status,
+        className: "hidden md:table-cell",
+        headerClassName: "hidden md:table-cell",
+      },
+    ];
+    render(<DataTable columns={cols} rows={DATA.slice(0, 1)} keyExtractor={(r) => r.id} />);
+
+    expect(screen.getByRole("columnheader", { name: "Status", hidden: true })).toHaveClass("hidden", "md:table-cell");
+    expect(screen.getByText("open").closest("td")).toHaveClass("hidden", "md:table-cell");
+    expect(screen.getByRole("columnheader", { name: "Name" })).not.toHaveClass("hidden");
+  });
 });

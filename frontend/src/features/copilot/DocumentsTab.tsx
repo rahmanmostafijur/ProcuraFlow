@@ -9,7 +9,6 @@ import {
   useRetryCopilotDocument,
   useUploadCopilotDocument,
   type CopilotDocument,
-  type CopilotDocumentStatus,
 } from "@/api/copilot";
 import { useSuppliers } from "@/api/suppliers";
 import { Button } from "@/components/ui/Button";
@@ -27,14 +26,6 @@ import { formatDateTime } from "@/lib/utils";
 
 const SUPPLIER_PAGE_SIZE = 100;
 const FILE_ACCEPT = ".pdf,.txt,.md,application/pdf,text/plain";
-
-// The badge colours come from the shared status tones; these keys map the document states onto them.
-const TONE_OF_STATUS: Record<CopilotDocumentStatus, string> = {
-  pending: "pending",
-  indexing: "submitted",
-  ready: "approved",
-  failed: "exception",
-};
 
 function UploadForm() {
   const { showToast } = useToast();
@@ -142,7 +133,7 @@ function DocumentRow({ document, canManage, busy, onRetry, onDelete }: DocumentR
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <StatusBadge status={TONE_OF_STATUS[document.status]} label={DOCUMENT_STATUS_LABELS[document.status]} />
+        <StatusBadge status={document.status} label={DOCUMENT_STATUS_LABELS[document.status]} />
         {canManage && document.can_retry && (
           <Button
             size="sm"

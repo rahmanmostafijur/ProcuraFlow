@@ -13,10 +13,12 @@ interface DrawerProps {
   children: ReactNode;
   side?: "right" | "left";
   footer?: ReactNode;
+  /** "sm" is a narrow navigation sheet that leaves part of the scrim visible on a phone. Default "md". */
+  width?: "sm" | "md";
 }
 
 /** A side sheet. It is only mounted while open, so closed drawers cost nothing and cannot hold focus. */
-export function Drawer({ isOpen, onClose, title, children, side = "right", footer }: DrawerProps) {
+export function Drawer({ isOpen, onClose, title, children, side = "right", footer, width = "md" }: DrawerProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   useOverlay({ active: isOpen, onClose, containerRef: panelRef });
@@ -32,7 +34,9 @@ export function Drawer({ isOpen, onClose, title, children, side = "right", foote
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "absolute top-0 flex h-full w-full max-w-md flex-col border-border bg-surface-raised text-text-primary shadow-elev-3 focus:outline-none",
+          "absolute top-0 flex h-full w-full flex-col",
+          width === "sm" ? "max-w-xs" : "max-w-md",
+          "border-border bg-surface-raised text-text-primary shadow-elev-2 focus:outline-none",
           isRight ? "right-0 animate-slide-in-right border-l" : "left-0 animate-slide-in-left border-r",
         )}
         role="dialog"
@@ -46,7 +50,10 @@ export function Drawer({ isOpen, onClose, title, children, side = "right", foote
           <button
             type="button"
             onClick={onClose}
-            className={cn("rounded-control p-1 text-text-secondary hover:bg-bg hover:text-text-primary", FOCUS_RING)}
+            className={cn(
+              "rounded-control p-1 text-text-secondary transition-colors duration-fast ease-standard hover:bg-bg hover:text-text-primary active:bg-border",
+              FOCUS_RING,
+            )}
             aria-label="Close"
           >
             <X aria-hidden="true" className="h-5 w-5" />

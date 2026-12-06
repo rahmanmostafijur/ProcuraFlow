@@ -12,7 +12,7 @@ export interface ToastData extends ToastOptions {
 }
 
 const STYLES: Record<ToastType, { box: string; Icon: typeof Info; word: string }> = {
-  success: { box: "border-brand bg-success-bg text-success-fg", Icon: CheckCircle2, word: "Success" },
+  success: { box: "border-success-fg bg-success-bg text-success-fg", Icon: CheckCircle2, word: "Success" },
   info: { box: "border-border-strong bg-info-bg text-info-fg", Icon: Info, word: "Information" },
   warning: { box: "border-border-strong bg-warning-bg text-warning-fg", Icon: AlertTriangle, word: "Warning" },
   error: { box: "border-danger-solid bg-danger-bg text-danger-fg", Icon: XCircle, word: "Error" },

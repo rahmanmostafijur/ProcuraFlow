@@ -234,6 +234,12 @@ export interface DashboardSummary {
   inventory_value: string;
   low_stock_products: number;
   upcoming_deliveries: number;
+  /** Base currency; approved supplier invoices that are not yet paid. */
+  payables_outstanding: string;
+  /** Base currency; the part of the outstanding amount that is past its due date. */
+  payables_overdue: string;
+  /** Matched plus exception invoices. */
+  invoices_needing_attention: number;
 }
 
 export interface MonthlyTrendPoint {

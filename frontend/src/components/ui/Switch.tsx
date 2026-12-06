@@ -30,7 +30,9 @@ export function Switch({ checked, onChange, label, hint, disabled, className, id
         className={cn(
           "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 transition-colors duration-fast ease-standard disabled:cursor-not-allowed disabled:opacity-60",
           FOCUS_RING,
-          checked ? "border-brand bg-brand" : "border-border-strong bg-surface",
+          checked
+            ? "border-brand bg-brand enabled:hover:border-brand-hover enabled:hover:bg-brand-hover"
+            : "border-border-strong bg-surface enabled:hover:border-text-secondary",
           className,
         )}
       >

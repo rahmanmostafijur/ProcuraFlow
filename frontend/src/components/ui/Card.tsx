@@ -9,17 +9,11 @@ interface CardProps {
   padding?: "none" | "md" | "lg";
 }
 
-const PADDING = { none: "", md: "p-4", lg: "p-6" } as const;
+const PADDING = { none: "", md: "p-5", lg: "p-6" } as const;
 
 export function Card({ className, children, padding = "none" }: CardProps) {
   return (
-    <div
-      className={cn(
-        "rounded-card border border-border bg-surface text-text-primary shadow-elev-1",
-        PADDING[padding],
-        className,
-      )}
-    >
+    <div className={cn("rounded-card border border-border bg-surface text-text-primary", PADDING[padding], className)}>
       {children}
     </div>
   );

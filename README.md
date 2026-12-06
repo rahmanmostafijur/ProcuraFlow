@@ -158,7 +158,7 @@ and, for where each technology is used and what has really been run, [docs/copil
   [docs/copilot/SETUP.md](docs/copilot/SETUP.md) and [docs/copilot/EVAL.md](docs/copilot/EVAL.md).
 - Scanned PDFs without a text layer are refused (no OCR). The agent starts only from an approved request. One company
   per installation; there is no per-customer separation of the vector store.
-- Full status and what was and was not run: [docs/copilot/REPORT.md](docs/copilot/REPORT.md).
+- What was and was not run: the "Not verified" section of [docs/copilot/ARCHITECTURE.md](docs/copilot/ARCHITECTURE.md) and [docs/limits-and-decisions.md](docs/limits-and-decisions.md).
 
 ## Technology stack
 
@@ -259,8 +259,7 @@ The images are 1920x1080 captures of the demo company (fictional data, see `back
 - Role and permission checks on every endpoint, record-level scope checks that answer 404, supplier portal isolation
   enforced in one scoped query layer, an audit log on every write, spreadsheet-formula neutralisation in CSV exports,
   upload validation by content signature, and a strict Content-Security-Policy on the served frontend.
-- Known limits are listed in [PLAN.md](PLAN.md) ("Decisions to review"), [HANDOFF.md](HANDOFF.md) and
-  [NEXT_STEPS.md](NEXT_STEPS.md): access tokens already issued stay valid until they expire (30 minutes by default)
+- Known limits are listed in [docs/limits-and-decisions.md](docs/limits-and-decisions.md): access tokens already issued stay valid until they expire (30 minutes by default)
   after logout; someone who knows an account's email can keep it locked for the lockout window; account numbers in
   supplier bank details are stored unencrypted.
 
@@ -295,14 +294,14 @@ frontend build on every push and pull request.
 | [docs/HANDOVER.md](docs/HANDOVER.md) | Runbook for delivering it to a company: trial install, delivery day, acceptance script, roles, upkeep, hand-over list |
 | [.env.example](.env.example) | Every setting with comments and safe placeholders |
 | [docs/metrics.md](docs/metrics.md) | Definition, formula, source tables and screens for every number |
-| [docs/copilot/SETUP.md](docs/copilot/SETUP.md) | Procurement Copilot: AWS and Pinecone setup, least-privilege IAM, budget alert, smoke check, operation. Also in that folder: [ARCHITECTURE.md](docs/copilot/ARCHITECTURE.md), [TECH_AUDIT.md](docs/copilot/TECH_AUDIT.md), [EVAL.md](docs/copilot/EVAL.md), [QA.md](docs/copilot/QA.md), `PLAN.md`, `ADR-001-copilot-architecture.md` and `REPORT.md` |
+| [docs/copilot/SETUP.md](docs/copilot/SETUP.md) | Procurement Copilot: AWS and Pinecone setup, least-privilege IAM, budget alert, smoke check, operation. Also in that folder: [ARCHITECTURE.md](docs/copilot/ARCHITECTURE.md), [TECH_AUDIT.md](docs/copilot/TECH_AUDIT.md), [EVAL.md](docs/copilot/EVAL.md) and [ADR-001](docs/copilot/ADR-001-copilot-architecture.md) |
 | [docs/sizing.md](docs/sizing.md) | Server sizing, monthly cost ranges, storage growth |
 | [AGENTS.md](AGENTS.md) | Build, test and convention guide for contributors and automated tools |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |
-| [PLAN.md](PLAN.md), [HANDOFF.md](HANDOFF.md), [NEXT_STEPS.md](NEXT_STEPS.md) | Plan, current state and older deployment checklist |
+| [docs/limits-and-decisions.md](docs/limits-and-decisions.md) | Known limits, decisions that belong to the owner, what has not been verified |
 
 ## Licence
 
-The plan describes a one-time licence with source code included, but **no `LICENSE` file exists in this repository
+The intended model is a one-time licence with source code included, but **no `LICENSE` file exists in this repository
 yet**, so no licence is granted by this repository as it stands. Add the licence text you intend to ship before
 distributing the code, and update this section to match. All design, text and names in the project are original.

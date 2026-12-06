@@ -31,14 +31,6 @@ interface AgentRunPanelProps {
 
 const OPEN_RUN_STATUSES: readonly AgentRun["status"][] = ["running", "awaiting_approval"];
 
-const TONE_OF_RUN: Record<AgentRun["status"], string> = {
-  running: "pending",
-  awaiting_approval: "submitted",
-  approved: "approved",
-  rejected: "rejected",
-  failed: "exception",
-};
-
 function cannotApproveReason(orderable: boolean, startedByMe: boolean, mayCreateOrders: boolean): string {
   if (!orderable)
     return "This recommendation cannot be ordered. You can reject it and start again once the request is fixed.";
@@ -185,7 +177,7 @@ export function AgentRunPanel({ requestId, requestStatus }: AgentRunPanelProps) 
             The Copilot compares current prices and checks the budget. Nothing is ordered until a person approves it.
           </p>
         </div>
-        {latest && <StatusBadge status={TONE_OF_RUN[latest.status]} label={RUN_STATUS_LABELS[latest.status]} />}
+        {latest && <StatusBadge status={latest.status} label={RUN_STATUS_LABELS[latest.status]} />}
       </div>
       {isLoading && <p className="text-sm text-text-secondary">Loading…</p>}
       {isError && <p className="text-sm text-danger-fg">The recommendation could not be loaded.</p>}

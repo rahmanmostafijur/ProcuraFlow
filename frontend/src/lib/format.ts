@@ -188,6 +188,18 @@ export function formatMonth(value: string | number | null | undefined): string {
   }
 }
 
+/** A calendar month number (1 to 12) as its name in the company locale: 4 gives "April". Out of range gives a dash. */
+export function formatMonthName(month: number): string {
+  if (!Number.isInteger(month) || month < 1 || month > 12) return PLACEHOLDER;
+  try {
+    return new Intl.DateTimeFormat(activeLocale(), { month: "long", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2000, month - 1, 1)),
+    );
+  } catch {
+    return String(month);
+  }
+}
+
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return PLACEHOLDER;
   const date = new Date(value);

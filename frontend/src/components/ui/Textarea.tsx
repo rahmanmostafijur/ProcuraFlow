@@ -16,7 +16,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(({ classN
     <div className="w-full">
       <textarea
         ref={ref}
-        className={cn(controlClasses(control.invalid), className)}
+        className={cn(controlClasses(control.invalid, "min-h-24 resize-y"), className)}
         {...props}
         id={control.id}
         aria-invalid={control.invalid || undefined}

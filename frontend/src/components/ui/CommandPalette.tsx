@@ -199,7 +199,7 @@ function PaletteDialog({ search, actions, onSelectItem, debounceMs, onClose }: D
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="relative w-full max-w-xl animate-pop-in overflow-hidden rounded-overlay border border-border bg-surface-raised text-text-primary shadow-elev-3 focus:outline-none"
+        className="relative w-full max-w-xl animate-pop-in overflow-hidden rounded-card border border-border bg-surface-raised text-text-primary shadow-elev-2 focus:outline-none"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-text-secondary" />
@@ -221,6 +221,12 @@ function PaletteDialog({ search, actions, onSelectItem, debounceMs, onClose }: D
             onKeyDown={onKeyDown}
             className="h-12 w-full bg-transparent text-body text-text-primary placeholder:text-text-muted focus:outline-none"
           />
+          <kbd
+            aria-hidden="true"
+            className="shrink-0 rounded-control border border-border bg-bg px-1.5 py-0.5 text-xs text-text-secondary"
+          >
+            Esc
+          </kbd>
         </div>
         {rows.length > 0 ? (
           <PaletteResults sections={sections} listId={listId} activeIndex={activeIndex} onActivate={setActive} />

@@ -11,6 +11,7 @@ import { ChartsSection } from "./ChartsSection";
 import { DataSection } from "./DataSection";
 import { DocumentSection } from "./DocumentSection";
 import { FeedbackSection } from "./FeedbackSection";
+import { FoundationsSection } from "./FoundationsSection";
 import { FormsSection } from "./FormsSection";
 import { mockSearch } from "./mock-data";
 import { NavigationSection } from "./NavigationSection";
@@ -21,6 +22,7 @@ import { TableOfContents, type TocEntry } from "./showcase";
 const DESIGN_SYSTEM_MARKER = "pf-design-system-marker-7f3a9c";
 
 const SECTIONS: TocEntry[] = [
+  { id: "foundations", label: "Colour, type, shape" },
   { id: "buttons", label: "Buttons" },
   { id: "forms", label: "Form controls" },
   { id: "data", label: "Status, KPIs, data table" },
@@ -94,7 +96,7 @@ export function DesignSystemPage() {
         <header className="border-b border-border bg-surface px-6 py-5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="text-display-md text-text-primary">ProcuraFlow design system</h1>
+              <h1 className="text-page-title text-text-primary">ProcuraFlow design system</h1>
               <p className="mt-1 max-w-2xl text-body text-text-secondary">
                 Every component in every state, in light and dark. Development only: this page is not part of the
                 production build.
@@ -113,6 +115,7 @@ export function DesignSystemPage() {
             <div className="lg:hidden">
               <TableOfContents entries={SECTIONS} />
             </div>
+            <FoundationsSection />
             <ButtonsSection />
             <FormsSection />
             <DataSection />

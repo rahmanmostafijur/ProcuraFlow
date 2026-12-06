@@ -3,7 +3,7 @@
  * also told apart by a legend label and a dash or marker, never colour alone.
  */
 :root {
-  --chart-1: var(--emerald-700);
+  --chart-1: var(--teal-600);
   --chart-2: var(--blue-700);
   --chart-3: var(--amber-600);
   --chart-4: var(--ink-500);
@@ -14,7 +14,7 @@
 :root.dark,
 .theme-dark,
 :root[data-theme="dark"] {
-  --chart-1: var(--emerald-400);
+  --chart-1: var(--teal-400);
   --chart-2: var(--blue-400);
   --chart-3: var(--amber-400);
   --chart-4: var(--ink-300);
@@ -24,7 +24,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --chart-1: var(--emerald-400);
+    --chart-1: var(--teal-400);
     --chart-2: var(--blue-400);
     --chart-3: var(--amber-400);
     --chart-4: var(--ink-300);

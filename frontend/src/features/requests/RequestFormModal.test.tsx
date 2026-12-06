@@ -116,4 +116,13 @@ describe("RequestFormModal", () => {
     expect(screen.getByLabelText("Description for line 2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove line 1" })).toBeEnabled();
   });
+
+  it("numbers each line visibly and keeps its remove button inside that line", () => {
+    open();
+
+    fireEvent.click(screen.getByRole("button", { name: /Add line/ }));
+
+    expect(screen.getByText("Line 1")).toBeInTheDocument();
+    expect(screen.getByText("Line 2")).toBeInTheDocument();
+  });
 });

@@ -18,6 +18,8 @@ export interface Column<T> {
   header: string;
   accessor: (row: T) => ReactNode;
   className?: string;
+  /** Classes for the header cell, to match `className` when a column is hidden at some widths. */
+  headerClassName?: string;
   /** Stable id for sort, filter and visibility state. Defaults to the header text. */
   id?: string;
   /** Amounts: right-aligned with tabular numerals. */

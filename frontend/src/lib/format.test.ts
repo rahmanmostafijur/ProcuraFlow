@@ -6,6 +6,7 @@ import {
   formatCompactMoney,
   formatMoney,
   formatMonth,
+  formatMonthName,
   formatNumber,
   formatPercent,
   formatRelative,
@@ -106,6 +107,21 @@ describe("deriveLocale", () => {
   it("falls back to the browser language for a missing or invalid country", () => {
     expect(deriveLocale(null)).toBe(navigator.language);
     expect(deriveLocale("not-a-country!")).toBe(navigator.language);
+  });
+});
+
+describe("formatMonthName", () => {
+  it("names a month number in the company locale", () => {
+    configureFormatting({ locale: "en-US" });
+    expect(formatMonthName(4)).toBe("April");
+    configureFormatting({ locale: "de-DE" });
+    expect(formatMonthName(3)).toBe("März");
+  });
+
+  it("shows a dash for a number that is not a month", () => {
+    expect(formatMonthName(0)).toBe("—");
+    expect(formatMonthName(13)).toBe("—");
+    expect(formatMonthName(2.5)).toBe("—");
   });
 });
 

@@ -2,7 +2,12 @@ import { cn } from "@/lib/utils";
 
 /** A placeholder block. Decorative: the surrounding region carries aria-busy and a status message. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn("animate-pulse rounded-control bg-border", className)} />;
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("animate-pulse rounded-control motion-reduce:animate-none bg-border", className)}
+    />
+  );
 }
 
 export function SkeletonText({ lines = 3, className }: { lines?: number; className?: string }) {

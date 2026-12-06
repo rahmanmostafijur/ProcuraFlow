@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { type Column, DataTable, type Density, type RowKey } from "@/components/ui/DataTable";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { STATUSES_BY_RECORD } from "@/components/ui/status-groups";
 import { STATUS_TONES } from "@/components/ui/status-tones";
 import { formatCompactMoney, formatDate, formatMoney } from "@/lib/format";
 
@@ -108,11 +109,23 @@ function TableStates() {
 
 function Badges() {
   return (
-    <div className="flex flex-wrap gap-2">
-      {Object.keys(STATUS_TONES).map((status) => (
-        <StatusBadge key={status} status={status} />
-      ))}
-      <StatusBadge status="not-in-the-map" />
+    <div className="space-y-3">
+      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+        {Object.entries(STATUSES_BY_RECORD).map(([record, statuses]) => (
+          <div key={record} className="contents">
+            <dt className="self-center text-xs font-medium capitalize text-text-secondary">{record}</dt>
+            <dd className="flex flex-wrap gap-2">
+              {statuses.map((status) => (
+                <StatusBadge key={status} status={status} />
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-text-secondary">Unknown status</span>
+        <StatusBadge status="not-in-the-map" />
+      </div>
     </div>
   );
 }

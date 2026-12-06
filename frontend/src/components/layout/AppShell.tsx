@@ -1,7 +1,6 @@
 import { Suspense, useMemo, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
-import { useCopilotStatus } from "@/api/copilot";
 import { searchEverything } from "@/api/search";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import type { PaletteAction } from "@/components/ui/command-palette/palette-types";
@@ -13,8 +12,10 @@ import { useAuth } from "@/lib/auth-context";
 
 import { NAV_GROUPS, isNavItemVisible } from "./nav-config";
 import { Sidebar } from "./Sidebar";
+import { SidebarFoot } from "./SidebarFoot";
 import { SidebarNav } from "./SidebarNav";
 import { Topbar } from "./Topbar";
+import { useCopilotAvailable } from "./use-copilot-available";
 
 export function AppShell() {
   return (
@@ -27,8 +28,7 @@ export function AppShell() {
 function Shell() {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
-  const { data: copilot } = useCopilotStatus();
-  const copilotAvailable = Boolean(copilot?.enabled && (copilot.can_ask || copilot.can_manage_documents));
+  const copilotAvailable = useCopilotAvailable();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -55,8 +55,11 @@ function Shell() {
         Skip to content
       </a>
       <Sidebar />
-      <Drawer isOpen={menuOpen} onClose={() => setMenuOpen(false)} title="Navigation" side="left">
-        <SidebarNav onNavigate={() => setMenuOpen(false)} />
+      <Drawer isOpen={menuOpen} onClose={() => setMenuOpen(false)} title="Navigation" side="left" width="sm">
+        <div className="-mx-6 -my-4 flex min-h-full flex-col">
+          <SidebarNav onNavigate={() => setMenuOpen(false)} />
+          <SidebarFoot onNavigate={() => setMenuOpen(false)} />
+        </div>
       </Drawer>
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar onOpenSearch={() => setPaletteOpen(true)} onOpenMenu={() => setMenuOpen(true)} />

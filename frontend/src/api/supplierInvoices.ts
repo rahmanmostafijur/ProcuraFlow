@@ -123,8 +123,9 @@ export interface PaymentInput {
 
 const KEY = ["supplier-invoices"] as const;
 
-export function useInvoices(params: InvoiceListParams) {
+export function useInvoices(params: InvoiceListParams, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...KEY, "list", params],
     queryFn: async () => {
       const { data } = await apiClient.get<InvoiceListResponse>("/supplier-invoices", { params });

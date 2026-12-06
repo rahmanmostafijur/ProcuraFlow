@@ -133,4 +133,53 @@ describe("ApprovalsPage", () => {
 
     await waitFor(() => expect(post).toHaveBeenCalledWith("/approval-delegations/3/revoke"));
   });
+
+  it("shows an error with a retry when the queue cannot be loaded", async () => {
+    mockGet({ "/approval-delegations": [] });
+    renderWithProviders(<ApprovalsPage />);
+
+    expect(await screen.findByText("Your approvals could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("puts the table in a named scroll region and sorts the page by amount", async () => {
+    serve([
+      queueItem({ document_id: 5, label: "REQ-0005", amount_base: "4800.00" }),
+      queueItem({ document_id: 6, label: "REQ-0006", title: "Cheap pens", amount_base: "20.00" }),
+    ]);
+    renderWithProviders(<ApprovalsPage />);
+    await screen.findByText("Cheap pens");
+    expect(screen.getByRole("region", { name: "Approvals waiting for you (scrollable)" })).toBeInTheDocument();
+
+    const numbers = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[1].textContent);
+    expect(numbers()).toEqual(["REQ-0005", "REQ-0006"]);
+    fireEvent.click(screen.getByRole("button", { name: /Amount/ }));
+
+    expect(numbers()).toEqual(["REQ-0006", "REQ-0005"]);
+  });
+
+  it("keeps an Approve and a Reject button on every row", async () => {
+    serve([queueItem({ document_id: 5, label: "REQ-0005" }), queueItem({ document_id: 6, label: "REQ-0006" })]);
+    renderWithProviders(<ApprovalsPage />);
+
+    for (const label of ["REQ-0005", "REQ-0006"]) {
+      expect(await screen.findByRole("button", { name: `Approve ${label}` })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: `Reject ${label}` })).toBeInTheDocument();
+    }
+  });
+
+  it("keeps the decision column pinned and the minor columns off a phone-width table", async () => {
+    serve();
+    renderWithProviders(<ApprovalsPage />);
+    await screen.findByText("Laptops for new hires");
+
+    expect(screen.getByRole("columnheader", { name: "Decision" })).toHaveClass("sticky", "right-0");
+    for (const name of ["Type", "Requester", "Step", "Submitted"]) {
+      expect(screen.getByRole("columnheader", { name: new RegExp(name), hidden: true })).toHaveClass("hidden");
+    }
+  });
 });

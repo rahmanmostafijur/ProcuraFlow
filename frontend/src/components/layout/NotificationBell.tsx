@@ -55,7 +55,7 @@ export function NotificationBell() {
         aria-haspopup="true"
         aria-expanded={isOpen}
         onClick={() => setOpen((open) => !open)}
-        className="relative rounded-control p-2 text-text-secondary hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="relative rounded-control p-2 text-text-secondary hover:bg-bg max-sm:min-h-11 max-sm:min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {unread > 0 && (
@@ -72,7 +72,7 @@ export function NotificationBell() {
         <div
           role="region"
           aria-label="Recent notifications"
-          className="absolute right-0 z-40 mt-2 w-80 rounded-card border border-border bg-surface shadow-lg"
+          className="absolute right-0 z-40 mt-2 w-80 rounded-card border border-border bg-surface-raised shadow-elev-2 max-sm:fixed max-sm:inset-x-2 max-sm:top-16 max-sm:w-auto"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-2">
             <h2 className="text-sm font-semibold text-text-primary">Notifications</h2>

@@ -104,6 +104,7 @@ export function FeedbackSection() {
             <Card padding="md">
               <SubHeading>Error</SubHeading>
               <ErrorState
+                title="Something went wrong"
                 message="Could not load purchase orders."
                 action={
                   <Button size="sm" variant="secondary">

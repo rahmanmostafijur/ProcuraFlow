@@ -16,6 +16,9 @@ interface ThemedDonutChartProps {
   data: DonutSlice[];
   formatValue?: (value: number) => string;
   height?: number;
+  /** Text in the hole of the donut, for example the total. Decorative: the table below carries the numbers. */
+  centerValue?: string;
+  centerCaption?: string;
 }
 
 /** Donut with a legend that lists every slice with its value and share, which also serves as the text alternative. */
@@ -25,6 +28,8 @@ export function ThemedDonutChart({
   data,
   formatValue = (value) => formatNumber(value),
   height = 200,
+  centerValue,
+  centerCaption,
 }: ThemedDonutChartProps) {
   const total = data.reduce((sum, slice) => sum + slice.value, 0);
   return (
@@ -34,7 +39,7 @@ export function ThemedDonutChart({
         {description && <p className="text-cell text-text-secondary">{description}</p>}
       </figcaption>
       <div className="flex flex-wrap items-center gap-6">
-        <div aria-hidden="true" className="w-48 max-w-full flex-none">
+        <div aria-hidden="true" className="relative w-48 max-w-full flex-none">
           <ResponsiveContainer width="100%" height={height} initialDimension={{ width: CHART_MIN_WIDTH, height }}>
             <PieChart>
               <Tooltip content={<ChartTooltip formatValue={formatValue} />} />
@@ -47,6 +52,8 @@ export function ThemedDonutChart({
                 stroke="var(--surface)"
                 strokeWidth={2}
                 isAnimationActive={false}
+                // The chart is hidden from assistive technology (the table carries the data), so nothing in it may take focus.
+                rootTabIndex={-1}
               >
                 {data.map((slice, index) => (
                   <Cell key={slice.name} fill={seriesColor(index)} />
@@ -54,6 +61,14 @@ export function ThemedDonutChart({
               </Pie>
             </PieChart>
           </ResponsiveContainer>
+          {centerValue && (
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span data-kpi className="text-title tabular-nums text-text-primary">
+                {centerValue}
+              </span>
+              {centerCaption && <span className="text-caption text-text-secondary">{centerCaption}</span>}
+            </div>
+          )}
         </div>
         <table className="text-cell text-text-primary">
           <caption className="sr-only">{title}</caption>

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Build, test and convention guide for automated coding tools and human contributors working in this repository.
-`PLAN.md` holds the product plan, `HANDOFF.md` the current state of the work, `docs/metrics.md` the definition of every
+`docs/limits-and-decisions.md` holds the known limits and the owner's decisions, `docs/metrics.md` the definition of every
 business number.
 
 ## Layout
@@ -68,6 +68,19 @@ npm run check:contrast   # design-token contrast check
 ```
 
 Dependency audits: `pip-audit -r backend/requirements.txt` and `npm audit --omit=dev` (from `frontend/`).
+
+Gotchas:
+
+- On Windows, run the frontend tests from PowerShell with an upper-case drive letter (`D:\ProcuraFlow\frontend`). From Git Bash
+  the working directory is `/d/...`, vitest then loads two copies of itself and every file fails with "failed to find
+  the current suite".
+- Another project's dev server may hold port 5173. Start Vite with `--strictPort` and check the page title.
+- `npm audit fix` can prune `node_modules`; run `npm ci` afterwards.
+- `z.coerce.number()` in zod 4 turns an empty string into 0. Number fields that must not be blank use
+  `requiredNumber` in `frontend/src/lib/requiredNumber.ts`.
+- `npm run build` and `tsc -b` can rewrite `*.tsbuildinfo` files; they are ignored, never stage them.
+- Visual checks: `npm run qa:capture` (needs the demo backend and the dev server) and `npm run screenshots` for the
+  documentation images. The demo company is made with `python -m app.cli.demo_reset --confirm <database name>`.
 
 ## Rules
 

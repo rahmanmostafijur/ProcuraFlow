@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,8 @@ interface KpiCardProps {
   trend?: number[];
   hint?: string;
   isLoading?: boolean;
+  /** Makes the whole tile a link to the list the figure counts. */
+  to?: string;
 }
 
 function DeltaIndicator({ delta, goodWhen, label }: { delta: number; goodWhen: "up" | "down"; label: string }) {
@@ -57,10 +60,17 @@ export function KpiCard({
   trend,
   hint,
   isLoading,
+  to,
 }: KpiCardProps) {
-  return (
-    <Card padding="md" className="flex flex-col gap-2">
-      <p className="text-caption uppercase text-text-secondary">{label}</p>
+  const card = (
+    <Card
+      padding="md"
+      className={cn(
+        "flex h-full flex-col gap-2",
+        to && "transition-colors duration-fast ease-standard hover:border-border-strong",
+      )}
+    >
+      <p className="text-cell font-medium text-text-secondary">{label}</p>
       {isLoading ? (
         <div role="status" aria-busy="true">
           <Skeleton className="h-9 w-32" />
@@ -68,7 +78,7 @@ export function KpiCard({
         </div>
       ) : (
         <>
-          <p data-kpi title={exactValue} className="text-display-md text-text-primary">
+          <p data-kpi title={exactValue} className="text-stat text-text-primary">
             {value}
             {exactValue && <span className="sr-only"> ({exactValue})</span>}
           </p>
@@ -82,6 +92,15 @@ export function KpiCard({
         </>
       )}
     </Card>
+  );
+  if (!to) return card;
+  return (
+    <Link
+      to={to}
+      className="block rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+    >
+      {card}
+    </Link>
   );
 }
 

@@ -1,86 +1,85 @@
+import { useState } from "react";
+
+import { useApprovalQueue } from "@/api/approvals";
 import { useDashboardSummary, useMonthlyTrends } from "@/api/dashboard";
-import { Card } from "@/components/ui/Card";
-import { ThemedBarChart } from "@/components/ui/charts/ThemedBarChart";
-import { KpiCard } from "@/components/ui/KpiCard";
-import { LoadingState } from "@/components/ui/LoadingState";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Label } from "@/components/ui/Label";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Select } from "@/components/ui/Select";
 import { useAuth } from "@/lib/auth-context";
-import { formatCompactMoney, formatMoney, formatMonth, formatNumber } from "@/lib/format";
 
-import { BudgetHealthCard, ExpiringDocumentsCard, RecentActivityCard, WaitingForYouCard } from "./DashboardCards";
-import { PipelineStrip } from "./PipelineStrip";
+import { BudgetHealthCard, ExpiringDocumentsCard, RecentActivityCard } from "./DashboardCards";
+import { RetryButton } from "./DashboardParts";
+import { greetingFor } from "./greeting";
+import { NeedsAttentionCard } from "./NeedsAttentionCard";
+import { MonthlySpendCard, SpendBySupplierCard } from "./SpendCharts";
+import { StatTiles } from "./StatTiles";
 
-function SpendByMonth() {
-  const { data: trends, isLoading } = useMonthlyTrends();
-  const points = (trends ?? []).map((point) => ({ month: point.month, total_spend: Number(point.total_spend) }));
-
-  return (
-    <Card padding="md" className="lg:col-span-2">
-      {isLoading || !trends ? (
-        <LoadingState />
-      ) : points.length === 0 ? (
-        <>
-          <h2 className="mb-3 text-title text-text-primary">Committed Spend by Month</h2>
-          <p className="py-12 text-center text-sm text-text-secondary">No committed purchase orders yet.</p>
-        </>
-      ) : (
-        <ThemedBarChart
-          title="Committed Spend by Month"
-          data={points}
-          xKey="month"
-          series={[{ key: "total_spend", label: "Committed spend" }]}
-          formatValue={(value) => formatMoney(value)}
-          formatX={formatMonth}
-          height={280}
-        />
-      )}
-    </Card>
-  );
-}
+const PERIOD_MONTHS = [3, 6, 12] as const;
+const DEFAULT_MONTHS = 6;
 
 export function DashboardPage() {
-  const { hasPermission } = useAuth();
-  const { data: summary, isLoading } = useDashboardSummary();
-  const { data: trends } = useMonthlyTrends();
+  const { user, hasPermission } = useAuth();
+  const [months, setMonths] = useState<number>(DEFAULT_MONTHS);
+  const summary = useDashboardSummary();
+  const trends = useMonthlyTrends(months);
+  const queue = useApprovalQueue(1, 5);
 
-  if (isLoading || !summary) return <LoadingState label="Loading dashboard…" />;
-
-  const spendTrend = trends?.map((point) => Number(point.total_spend));
-  const committed = trends?.reduce((sum, point) => sum + Number(point.total_spend), 0) ?? 0;
+  const canSeePayables = hasPermission("invoice:read");
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dashboard" description="A live snapshot of procurement, inventory, and delivery activity." />
+      <PageHeader
+        title={greetingFor(new Date(), user?.full_name)}
+        description="Here is what needs your attention."
+        secondaryActions={
+          <div className="w-44">
+            <div className="sr-only">
+              <Label htmlFor="dashboard_period">Period for spend figures</Label>
+            </div>
+            <Select id="dashboard_period" value={months} onChange={(event) => setMonths(Number(event.target.value))}>
+              {PERIOD_MONTHS.map((value) => (
+                <option key={value} value={value}>
+                  Last {value} months
+                </option>
+              ))}
+            </Select>
+          </div>
+        }
+      />
 
-      <PipelineStrip summary={summary} />
+      {summary.isError ? (
+        <ErrorState
+          title="The dashboard could not be loaded"
+          message="Check your connection and try again."
+          action={<RetryButton onRetry={summary.refetch} />}
+        />
+      ) : (
+        <StatTiles
+          summary={summary.data}
+          monthlySpend={trends.data?.map((point) => Number(point.total_spend))}
+          months={months}
+          waitingForYou={queue.data?.total}
+          canSeePayables={canSeePayables}
+        />
+      )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
-          label="Inventory Value"
-          value={formatCompactMoney(summary.inventory_value)}
-          exactValue={formatMoney(summary.inventory_value)}
-        />
-        <KpiCard
-          label="Committed Spend"
-          value={formatCompactMoney(committed)}
-          exactValue={formatMoney(committed)}
-          trend={spendTrend}
-          hint="Last 6 months"
-        />
-        <KpiCard label="Active Suppliers" value={formatNumber(summary.supplier_count)} />
-        <KpiCard label="Low Stock Products" value={formatNumber(summary.low_stock_products)} goodWhen="down" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <SpendBySupplierCard />
+        <MonthlySpendCard months={months} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <SpendByMonth />
-        <WaitingForYouCard />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {hasPermission("budget:read") && <BudgetHealthCard />}
-        {hasPermission("supplier:write") && <ExpiringDocumentsCard />}
+        <NeedsAttentionCard includeInvoices={canSeePayables} />
         {hasPermission("audit:read") && <RecentActivityCard />}
       </div>
+
+      {(hasPermission("budget:read") || hasPermission("supplier:write")) && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {hasPermission("budget:read") && <BudgetHealthCard />}
+          {hasPermission("supplier:write") && <ExpiringDocumentsCard />}
+        </div>
+      )}
     </div>
   );
 }

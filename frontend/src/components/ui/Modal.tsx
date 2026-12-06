@@ -49,7 +49,7 @@ export function Modal({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "relative w-full animate-pop-in rounded-overlay border border-border bg-surface-raised text-text-primary shadow-elev-3",
+          "relative w-full animate-pop-in rounded-card border border-border bg-surface-raised text-text-primary shadow-elev-2",
           "focus:outline-none",
           SIZES[size],
         )}
@@ -72,7 +72,10 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className={cn("rounded-control p-1 text-text-secondary hover:bg-bg hover:text-text-primary", FOCUS_RING)}
+            className={cn(
+              "rounded-control p-1 text-text-secondary transition-colors duration-fast ease-standard hover:bg-bg hover:text-text-primary active:bg-border",
+              FOCUS_RING,
+            )}
             aria-label="Close"
           >
             <X aria-hidden="true" className="h-5 w-5" />

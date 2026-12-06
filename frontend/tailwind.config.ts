@@ -13,14 +13,15 @@ export default {
     extend: {
       colors: {
         ink: ramp("ink"),
-        emerald: ramp("emerald"),
+        teal: ramp("teal"),
+        green: ramp("green"),
         amber: ramp("amber"),
         red: ramp("red"),
         orange: ramp("orange"),
         blue: ramp("blue"),
-        // The brand ramp is emerald; DEFAULT follows the theme (emerald-700 light, emerald-400 dark).
+        // The brand ramp is teal; DEFAULT follows the theme (teal-700 light, teal-400 dark).
         brand: {
-          ...ramp("emerald"),
+          ...ramp("teal"),
           DEFAULT: token("brand"),
           hover: token("brand-hover"),
           subtle: token("brand-subtle"),
@@ -33,6 +34,12 @@ export default {
         "brand-subtle-fg": token("brand-subtle-fg"),
         accent: { DEFAULT: token("accent"), fg: token("on-accent") },
         focus: token("focus"),
+        sidebar: {
+          DEFAULT: token("sidebar-bg"),
+          active: token("sidebar-active-bg"),
+          "active-fg": token("sidebar-active-fg"),
+        },
+        "copilot-card": { DEFAULT: token("copilot-card-bg"), fg: token("copilot-card-fg") },
         success: { bg: token("success-bg"), fg: token("success-fg") },
         warning: { bg: token("warning-bg"), fg: token("warning-fg") },
         danger: {
@@ -45,16 +52,19 @@ export default {
         info: { bg: token("info-bg"), fg: token("info-fg") },
       },
       fontFamily: { sans: [token("font-sans")], mono: [token("font-mono")] },
-      // Display sizes carry negative tracking so large headings do not look loose.
+      // Display sizes carry negative tracking so large headings do not look loose. page-title, stat, title, body, cell and
+      // caption are the in-app scale (28/34, 28/32, 18/26, 14/22, 13/20, 12/16).
       fontSize: {
         "display-xl": ["3.5rem", { lineHeight: "3.75rem", letterSpacing: "-0.03em", fontWeight: "800" }],
         "display-lg": ["2.5rem", { lineHeight: "2.75rem", letterSpacing: "-0.025em", fontWeight: "800" }],
         "display-md": ["2rem", { lineHeight: "2.375rem", letterSpacing: "-0.02em", fontWeight: "700" }],
         "display-sm": ["1.5rem", { lineHeight: "1.875rem", letterSpacing: "-0.015em", fontWeight: "700" }],
+        "page-title": ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.02em", fontWeight: "700" }],
+        stat: ["1.75rem", { lineHeight: "2rem", letterSpacing: "-0.015em", fontWeight: "700" }],
         title: ["1.125rem", { lineHeight: "1.625rem", letterSpacing: "-0.005em", fontWeight: "600" }],
-        body: ["0.9375rem", { lineHeight: "1.5rem" }],
+        body: ["0.875rem", { lineHeight: "1.375rem" }],
         cell: ["0.8125rem", { lineHeight: "1.25rem" }],
-        caption: ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.04em", fontWeight: "600" }],
+        caption: ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.04em", fontWeight: "500" }],
       },
       spacing: { 18: "4.5rem", 22: "5.5rem" },
       borderRadius: {

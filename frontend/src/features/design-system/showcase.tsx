@@ -17,7 +17,7 @@ export function Section({
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 space-y-5">
       <div>
-        <h2 id={`${id}-title`} className="text-display-sm text-text-primary">
+        <h2 id={`${id}-title`} className="text-title text-text-primary">
           {title}
         </h2>
         {intro && <p className="mt-1 max-w-3xl text-body text-text-secondary">{intro}</p>}
