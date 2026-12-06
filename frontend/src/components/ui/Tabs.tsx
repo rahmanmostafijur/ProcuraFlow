@@ -83,12 +83,12 @@ export function Tabs({ tabs, label, value, defaultValue, onChange, orientation =
               onClick={() => select(tab.id)}
               onKeyDown={onKeyDown}
               className={cn(
-                "inline-flex items-center gap-2 whitespace-nowrap px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11",
+                "inline-flex items-center gap-2 whitespace-nowrap rounded-t-control px-4 py-2 text-sm font-medium transition-colors duration-fast ease-standard disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11",
                 FOCUS_RING,
                 // The selected tab gets an underline (or a side bar when vertical) as well as a colour change.
                 isSelected
                   ? cn("text-brand", isVertical ? "border-r-2 border-brand" : "-mb-px border-b-2 border-brand")
-                  : "text-text-secondary hover:text-text-primary",
+                  : "text-text-secondary enabled:hover:bg-bg enabled:hover:text-text-primary enabled:active:bg-border",
               )}
             >
               {tab.label}

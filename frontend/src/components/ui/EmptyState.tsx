@@ -21,9 +21,11 @@ export function EmptyState({ icon: Icon = Inbox, illustration, title, descriptio
       {illustration ? (
         <Illustration name={illustration} />
       ) : (
-        <Icon aria-hidden="true" className="h-10 w-10 text-text-muted" />
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-subtle text-brand-subtle-fg">
+          <Icon aria-hidden="true" className="h-6 w-6" />
+        </span>
       )}
-      <p className="text-sm font-semibold text-text-primary">{title}</p>
+      <p className="text-title text-text-primary">{title}</p>
       {description && <p className="max-w-sm text-sm text-text-secondary">{description}</p>}
       {action}
     </div>

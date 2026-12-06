@@ -17,7 +17,7 @@ export function Pagination({ page, totalPages, total, pageSize, onPageChange }: 
 
   return (
     <nav aria-label="Pagination" className="flex items-center justify-between border-t border-border px-4 py-3">
-      <p aria-live="polite" className="text-sm text-text-secondary">
+      <p aria-live="polite" className="text-sm tabular-nums text-text-secondary">
         Showing <span className="font-medium text-text-primary">{start}</span>&ndash;
         <span className="font-medium text-text-primary">{end}</span> of{" "}
         <span className="font-medium text-text-primary">{total}</span>

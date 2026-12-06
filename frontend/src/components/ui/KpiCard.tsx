@@ -60,7 +60,7 @@ export function KpiCard({
 }: KpiCardProps) {
   return (
     <Card padding="md" className="flex flex-col gap-2">
-      <p className="text-caption uppercase text-text-secondary">{label}</p>
+      <p className="text-cell font-medium text-text-secondary">{label}</p>
       {isLoading ? (
         <div role="status" aria-busy="true">
           <Skeleton className="h-9 w-32" />

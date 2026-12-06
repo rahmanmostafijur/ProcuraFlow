@@ -25,7 +25,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
         id={id}
         type="checkbox"
         className={cn(
-          "h-4 w-4 shrink-0 cursor-pointer rounded-sm border-border-strong accent-brand disabled:cursor-not-allowed disabled:opacity-60",
+          "h-4 w-4 shrink-0 cursor-pointer rounded-sm border-border-strong accent-brand hover:border-text-secondary disabled:cursor-not-allowed disabled:opacity-60",
           FOCUS_RING,
           className,
         )}

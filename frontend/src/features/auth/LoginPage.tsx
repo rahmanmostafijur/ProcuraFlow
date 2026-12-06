@@ -99,7 +99,7 @@ export function LoginPage() {
 
           <form
             onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-            className="space-y-4 rounded-card border border-border bg-surface p-6 shadow-elev-1"
+            className="space-y-4 rounded-card border border-border bg-surface p-6"
           >
             {formError && (
               <div role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm text-danger-fg">
