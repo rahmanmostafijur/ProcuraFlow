@@ -11,9 +11,14 @@ from app.models.user import User
 from app.schemas.copilot import AnswerRead, AskRequest, CopilotStatusRead
 from app.services import copilot_qa_service
 
-router = APIRouter(prefix="/copilot", tags=["copilot"], dependencies=[Depends(require_copilot_enabled)])
+# Checked before the provider dependencies are built (see copilot_agent.py).
+_require_ask = require_permission("copilot:ask")
 
-RequireAsk = Annotated[User, Depends(require_permission("copilot:ask"))]
+router = APIRouter(
+    prefix="/copilot", tags=["copilot"], dependencies=[Depends(require_copilot_enabled), Depends(_require_ask)]
+)
+
+RequireAsk = Annotated[User, Depends(_require_ask)]
 
 # Not behind the on/off switch: it is how the app learns the Copilot is off. Supplier accounts are refused by
 # ``CurrentUser`` like everywhere else.

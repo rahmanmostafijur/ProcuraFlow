@@ -21,7 +21,10 @@ from app.storage import StorageBackend, get_storage
 
 router = APIRouter(prefix="/copilot/documents", tags=["copilot"], dependencies=[Depends(require_copilot_enabled)])
 
-RequireManage = Annotated[User, Depends(require_permission("copilot:documents"))]
+# Checked before the storage and provider dependencies are built (see copilot_agent.py).
+_require_manage = require_permission("copilot:documents")
+RequireManage = Annotated[User, Depends(_require_manage)]
+MANAGE_ONLY = [Depends(_require_manage)]
 Storage = Annotated[StorageBackend, Depends(get_storage)]
 
 
@@ -39,7 +42,7 @@ async def list_documents(db: DbSession, user: Reader) -> list[CopilotDocumentRea
     return await documents.list_documents(db, user)
 
 
-@router.post("", response_model=CopilotDocumentRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=CopilotDocumentRead, status_code=status.HTTP_201_CREATED, dependencies=MANAGE_ONLY)
 async def upload_document(
     response: Response,
     background: BackgroundTasks,
@@ -78,7 +81,7 @@ async def get_document(document_id: int, db: DbSession, user: Reader) -> Copilot
     return await documents.get_document(db, user, document_id)
 
 
-@router.post("/{document_id}/retry", response_model=CopilotDocumentRead)
+@router.post("/{document_id}/retry", response_model=CopilotDocumentRead, dependencies=MANAGE_ONLY)
 async def retry_document(
     document_id: int,
     background: BackgroundTasks,
@@ -103,7 +106,7 @@ async def retry_document(
     return document
 
 
-@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=MANAGE_ONLY)
 async def delete_document(
     document_id: int,
     db: DbSession,

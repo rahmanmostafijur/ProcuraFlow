@@ -17,9 +17,17 @@ from app.models.user import User
 from app.schemas.copilot_agent import AgentRunRead, DecisionRequest, StartRunRequest
 from app.services import copilot_agent_service as agent
 
-router = APIRouter(prefix="/copilot/agent/runs", tags=["copilot"], dependencies=[Depends(require_copilot_enabled)])
+# One callable, used both as a route dependency and as the ``user`` parameter: FastAPI runs it once, and before the
+# provider and checkpointer dependencies, so a caller who is not allowed never makes the server open a connection.
+_require_agent = require_permission("copilot:agent")
 
-RequireAgent = Annotated[User, Depends(require_permission("copilot:agent"))]
+router = APIRouter(
+    prefix="/copilot/agent/runs",
+    tags=["copilot"],
+    dependencies=[Depends(require_copilot_enabled), Depends(_require_agent)],
+)
+
+RequireAgent = Annotated[User, Depends(_require_agent)]
 # The LangGraph PostgreSQL saver, opened on first use; typed loosely so importing this module does not import langgraph.
 Checkpointer = Annotated[Any, Depends(get_checkpointer)]
 RunStatus = Annotated[str | None, Query(pattern="^(" + "|".join(RUN_STATUSES) + ")$")]

@@ -12,11 +12,13 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.copilot.agent.recommend import build_recommendation
-from app.copilot.checkpointer import psycopg_conninfo
+from app.copilot.checkpointer import get_checkpointer, psycopg_conninfo
 from app.copilot.interfaces import ProviderError, TransientProviderError
+from app.copilot.providers import get_providers
 from app.core.clock import utc_today
 from app.core.database_url import normalize_database_url
 from app.core.security import hash_password
+from app.main import app
 from app.models.audit import AuditLog
 from app.models.catalog import CatalogItem
 from app.models.copilot import CopilotAgentRun, CopilotUsage
@@ -103,6 +105,35 @@ async def test_the_routes_need_a_signed_in_user(client: AsyncClient, agent: Agen
     assert (await client.get(RUNS)).status_code == 401
     assert (await client.post(RUNS, json={"purchase_request_id": 1})).status_code == 401
     assert (await client.post(f"{RUNS}/1/approve", json={})).status_code == 401
+
+
+async def test_a_caller_who_is_not_signed_in_never_makes_the_server_build_a_provider_or_open_the_checkpointer(
+    client: AsyncClient, agent: AgentEnv, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    built: list[str] = []
+
+    def exploding(name: str) -> Any:
+        def build() -> None:
+            built.append(name)
+            raise RuntimeError(name)
+
+        return build
+
+    monkeypatch.setitem(app.dependency_overrides, get_providers, exploding("providers"))
+    monkeypatch.setitem(app.dependency_overrides, get_checkpointer, exploding("checkpointer"))
+    upload = {"file": ("a.txt", b"hello", "text/plain")}
+
+    answers = [
+        await client.post(RUNS, json={"purchase_request_id": 1}),
+        await client.post(f"{RUNS}/1/approve", json={}),
+        await client.post(f"{API}/copilot/ask", json={"question": "What are the terms?"}),
+        await client.post(DOCUMENTS, files=upload),
+        await client.post(f"{DOCUMENTS}/1/retry"),
+        await client.delete(f"{DOCUMENTS}/1"),
+    ]
+
+    assert [answer.status_code for answer in answers] == [401] * 6
+    assert built == []
 
 
 @pytest.mark.parametrize("role", ["employee", "viewer", "finance", "department_manager", "warehouse_manager"])
