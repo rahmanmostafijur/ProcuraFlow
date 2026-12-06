@@ -57,6 +57,7 @@ const EmailTemplatesPage = lazy(() =>
 const ProfilePage = lazy(() => import("@/features/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })));
 const BudgetsPage = lazy(() => import("@/features/budgets/BudgetsPage").then((m) => ({ default: m.BudgetsPage })));
 const CatalogPage = lazy(() => import("@/features/catalog/CatalogPage").then((m) => ({ default: m.CatalogPage })));
+const CopilotPage = lazy(() => import("@/features/copilot/CopilotPage").then((m) => ({ default: m.CopilotPage })));
 const DashboardPage = lazy(() =>
   import("@/features/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
@@ -165,6 +166,7 @@ function AppRoutes() {
               <Route path="/requests/:id" element={<RequestDetailPage />} />
               <Route path="/approvals" element={<ApprovalsPage />} />
               <Route path="/catalog" element={<CatalogPage />} />
+              <Route path="/copilot" element={<CopilotPage />} />
               <Route element={<PermissionRoute permission="budget:read" />}>
                 <Route path="/budgets" element={<BudgetsPage />} />
               </Route>

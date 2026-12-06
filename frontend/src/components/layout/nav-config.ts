@@ -17,6 +17,7 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Truck,
   Users,
   Warehouse,
@@ -31,6 +32,8 @@ export interface NavItem {
   /** Shown when the user holds at least one of these. */
   anyPermission?: string[];
   showsApprovalCount?: boolean;
+  /** Only listed while the Procurement Copilot is switched on and the person may use it. */
+  requiresCopilot?: boolean;
 }
 
 export interface NavGroup {
@@ -59,6 +62,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/approvals", label: "Approvals", icon: CheckSquare, showsApprovalCount: true },
       { to: "/purchase-orders", label: "Purchase Orders", icon: ClipboardList },
       { to: "/catalog", label: "Catalog", icon: BookMarked },
+      { to: "/copilot", label: "Copilot", icon: Sparkles, requiresCopilot: true },
     ],
   },
   {
@@ -106,6 +110,9 @@ export const NAV_GROUPS: NavGroup[] = [
 // Routes that are a prefix of another item's route, so only an exact match may highlight them.
 export const EXACT_MATCH_ROUTES = ["/dashboard", "/settings"];
 
-export const isNavItemVisible = (hasPermission: (code: string) => boolean) => (item: NavItem) =>
-  (!item.permission || hasPermission(item.permission)) &&
-  (!item.anyPermission || item.anyPermission.some(hasPermission));
+export const isNavItemVisible =
+  (hasPermission: (code: string) => boolean, copilotAvailable = false) =>
+  (item: NavItem) =>
+    (!item.permission || hasPermission(item.permission)) &&
+    (!item.anyPermission || item.anyPermission.some(hasPermission)) &&
+    (!item.requiresCopilot || copilotAvailable);

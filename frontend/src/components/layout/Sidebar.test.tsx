@@ -83,4 +83,47 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Personal data" })).toHaveAttribute("href", "/gdpr");
     expect(screen.getByRole("link", { name: "Payment runs" })).toHaveAttribute("href", "/payment-runs");
   });
+
+  describe("Copilot link", () => {
+    const status = { enabled: true, can_ask: true, can_manage_documents: false, can_run_agent: false };
+
+    function serveWithStatus(value: Record<string, boolean> | null) {
+      return mockGet({
+        "/company-settings": settings,
+        "/approvals/queue": { items: [], total: 0 },
+        ...(value ? { "/copilot/status": { can_approve_agent: false, ...value } } : {}),
+      });
+    }
+
+    it("appears once the Copilot is on and the person may use it", async () => {
+      serveWithStatus(status);
+      renderWithProviders(<Sidebar />);
+
+      expect(await screen.findByRole("link", { name: "Copilot" })).toHaveAttribute("href", "/copilot");
+    });
+
+    it("stays hidden while the Copilot is off", async () => {
+      const get = serveWithStatus({ ...status, enabled: false, can_ask: false });
+      renderWithProviders(<Sidebar />);
+
+      await waitFor(() => expect(get).toHaveBeenCalledWith("/copilot/status"));
+      expect(screen.queryByRole("link", { name: "Copilot" })).not.toBeInTheDocument();
+    });
+
+    it("stays hidden for a person with no Copilot permission", async () => {
+      const get = serveWithStatus({ ...status, can_ask: false });
+      renderWithProviders(<Sidebar />);
+
+      await waitFor(() => expect(get).toHaveBeenCalledWith("/copilot/status"));
+      expect(screen.queryByRole("link", { name: "Copilot" })).not.toBeInTheDocument();
+    });
+
+    it("stays hidden when the status cannot be read", async () => {
+      const get = serveWithStatus(null);
+      renderWithProviders(<Sidebar />);
+
+      await waitFor(() => expect(get).toHaveBeenCalledWith("/copilot/status"));
+      expect(screen.queryByRole("link", { name: "Copilot" })).not.toBeInTheDocument();
+    });
+  });
 });
