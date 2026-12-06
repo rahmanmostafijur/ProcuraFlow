@@ -29,6 +29,7 @@ from app.core.file_types import KINDS, PDF
 from app.services.copilot_usage_service import estimate_cost
 
 EMBED_BATCH = 50
+FAKE_BANNER = "NOT A REAL RESULT: fake providers"
 FAKE_NOTICE = (
     "These providers are fakes (a hashed bag of words stands in for the embedding model), so the figures above show "
     "that the script runs and say nothing about how well retrieval works. Do not quote them as accuracy."
@@ -173,7 +174,7 @@ class EvalReport:
             f"Estimated embedding cost: {_cost(self.cost_usd)}",
         ]
         if not self.is_real:
-            lines += ["", FAKE_NOTICE]
+            lines = [FAKE_BANNER, "", *lines, "", FAKE_NOTICE]
         return "\n".join(lines)
 
 

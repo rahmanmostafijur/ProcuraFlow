@@ -277,6 +277,17 @@ def test_a_report_from_fake_providers_says_it_is_not_an_accuracy_figure() -> Non
     assert outcome.to_dict()["notice"] == FAKE_NOTICE
 
 
+def test_a_report_from_fake_providers_starts_with_a_banner_that_says_it_is_not_a_real_result() -> None:
+    lines = report([result("a", answerable=True, rank=1)]).summary_text().splitlines()
+
+    assert lines[0] == "NOT A REAL RESULT: fake providers"
+    assert lines[1] == ""
+
+
+def test_a_report_from_real_providers_has_no_banner() -> None:
+    assert "NOT A REAL RESULT" not in report([result("a", answerable=True, rank=1)], real=True).summary_text()
+
+
 def test_a_report_from_real_providers_carries_no_fake_notice() -> None:
     outcome = report([result("a", answerable=True, rank=1)], real=True, cost=Decimal("0.001"))
 
