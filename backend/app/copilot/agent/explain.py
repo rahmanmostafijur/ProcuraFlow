@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 from app.copilot.agent.models import BudgetCheck, Explanation, Recommendation
-from app.copilot.interfaces import ChatModel, ChatReply, ProviderError
+from app.copilot.interfaces import ChatModel, ChatReply, ProviderError, log_text
 from app.copilot.text import FENCE_CLOSE, FENCE_OPEN, SourcePassage, clean_label, format_sources, resolve_citations
 from app.core.money import trim_money
 from app.services.copilot_qa_service import citation_of
@@ -147,7 +147,7 @@ async def explain(
             EXPLAIN_SYSTEM, build_explain_prompt(recommendation, passages), max_output_tokens=max_output_tokens
         )
     except ProviderError as error:
-        logger.warning("copilot agent explanation failed: %s", type(error).__name__)
+        logger.warning("copilot agent explanation failed: %s", log_text(error))
         return ExplainOutcome(fallback, None, chat_failed=True)
     resolved = resolve_citations(reply.text, len(passages))
     allowed = allowed_figures(recommendation).union(*(numbers_in(passage.text) for passage in passages))

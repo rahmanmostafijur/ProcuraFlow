@@ -1,5 +1,6 @@
 """Copilot question answering: citations, weak retrieval, visibility, hostile documents, limits and failures."""
 
+import logging
 from decimal import Decimal
 from typing import Any
 
@@ -8,7 +9,7 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.copilot.interfaces import ProviderError, TransientProviderError
+from app.copilot.interfaces import ProviderError, TransientProviderError, log_text
 from app.copilot.text import NOT_FOUND, QA_SYSTEM
 from app.core.config import get_settings
 from app.core.demo_guard import find_blocking_rule
@@ -412,6 +413,30 @@ async def test_a_refusal_by_the_chat_provider_answers_502_and_counts_toward_the_
     assert "Copilot settings" in failed.json()["detail"]
     assert again.status_code == 429
     assert [row.succeeded for row in await _usage(db_session)] == [False]
+
+
+async def test_the_providers_error_code_reaches_the_server_log_but_not_the_client(
+    client: AsyncClient, auth_headers: AuthHeaders, copilot: CopilotEnv, caplog: pytest.LogCaptureFixture
+) -> None:
+    copilot.chat.failures.append(ProviderError("Bedrock refused the request (AccessDeniedException)"))
+    manager = await auth_headers("procurement_manager")
+    await _upload_acme(client, manager)
+
+    with caplog.at_level(logging.WARNING):
+        failed = await _ask(client, manager)
+
+    assert failed.status_code == 502
+    assert "AccessDeniedException" not in failed.text
+    assert "AccessDeniedException" in caplog.text
+
+
+def test_only_a_provider_errors_message_is_written_to_the_log() -> None:
+    assert (
+        log_text(ProviderError("Pinecone refused the request (403)"))
+        == "ProviderError: Pinecone refused the request (403)"
+    )
+    assert log_text(TransientProviderError("busy")) == "TransientProviderError: busy"
+    assert log_text(ValueError("text copied from a contract")) == "ValueError"
 
 
 # --- usage log ------------------------------------------------------------------------------------------------------

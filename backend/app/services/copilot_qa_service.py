@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.copilot.deps import provider_error_to_http
-from app.copilot.interfaces import MetadataValue, ProviderError, TokenUsage, VectorMatch, estimate_tokens
+from app.copilot.interfaces import MetadataValue, ProviderError, TokenUsage, VectorMatch, estimate_tokens, log_text
 from app.copilot.namespace import vector_namespace
 from app.copilot.providers import Providers
 from app.copilot.text import (
@@ -115,7 +115,7 @@ async def _fail(
     db: AsyncSession, settings: Settings, user: User, model_id: str, started: float, error: ProviderError
 ) -> HTTPException:
     """Record the failed call (it counts against the rate limit like any other), commit, and give back the response."""
-    logger.warning("copilot ask failed: %s", type(error).__name__)
+    logger.warning("copilot ask failed: %s", log_text(error))
     usage.record_usage(
         db,
         settings,

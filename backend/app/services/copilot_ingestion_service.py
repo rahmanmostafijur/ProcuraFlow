@@ -15,7 +15,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.copilot.ingest_types import Chunk, IngestionError
-from app.copilot.interfaces import EmbeddingModel, ProviderError, TransientProviderError, VectorRecord, VectorStore
+from app.copilot.interfaces import (
+    EmbeddingModel,
+    ProviderError,
+    TransientProviderError,
+    VectorRecord,
+    VectorStore,
+    log_text,
+)
 from app.copilot.namespace import vector_namespace
 from app.core.config import Settings
 from app.models.copilot import CopilotDocument
@@ -169,7 +176,7 @@ async def _record_failure(
     if not isinstance(error, IngestionError | ProviderError | StoredObjectNotFoundError):
         logger.exception("copilot indexing failed unexpectedly document_id=%s", document.id)
     else:
-        logger.warning("copilot indexing failed document_id=%s reason=%s", document.id, type(error).__name__)
+        logger.warning("copilot indexing failed document_id=%s reason=%s", document.id, log_text(error))
     await session.rollback()
     failed = await session.get(CopilotDocument, document.id, populate_existing=True)
     if failed is None:

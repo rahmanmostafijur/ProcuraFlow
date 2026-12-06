@@ -87,6 +87,13 @@ class VectorStore(Protocol):
     async def delete(self, namespace: str, ids: Sequence[str]) -> None: ...
 
 
+def log_text(error: Exception) -> str:
+    """What to write to the server log for a failed call. A ProviderError's message was written to be safe (the
+    provider's error code, never the request or response), and the operator needs it to tell a missing permission from
+    a wrong region. Any other exception is logged by type only: its text may quote a document."""
+    return f"{type(error).__name__}: {error}" if isinstance(error, ProviderError) else type(error).__name__
+
+
 def estimate_tokens(text: str) -> int:
     """About four characters per token: a cost estimate, never a limit that matters."""
     return max(1, len(text) // 4)

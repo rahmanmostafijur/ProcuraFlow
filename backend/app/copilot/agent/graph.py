@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.copilot.agent.explain import explain
 from app.copilot.agent.models import Recommendation
 from app.copilot.agent.recommend import build_recommendation, recommendation_hash
-from app.copilot.interfaces import PUBLIC_ACCESS, ProviderError, estimate_tokens
+from app.copilot.interfaces import PUBLIC_ACCESS, ProviderError, estimate_tokens, log_text
 from app.copilot.providers import Providers
 from app.copilot.text import SourcePassage
 from app.core.config import Settings
@@ -113,7 +113,7 @@ async def write_explanation(state: AgentState, runtime: Runtime[AgentContext]) -
     try:
         passages, embedded = await _supplier_passages(context, recommendation)
     except ProviderError as error:
-        logger.warning("copilot agent retrieval failed: %s", type(error).__name__)
+        logger.warning("copilot agent retrieval failed: %s", log_text(error))
         failed = True
     outcome = await explain(
         recommendation, passages, context.providers.chat, context.settings.copilot_max_output_tokens
