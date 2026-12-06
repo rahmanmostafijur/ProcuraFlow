@@ -233,12 +233,15 @@ export interface AgentRun {
 }
 
 const RUNS_KEY = ["copilot", "agent-runs"] as const;
+const RUN_POLL_MS = 2000;
 
 /** The newest run of a purchase request, or none. */
 export function useAgentRunsForRequest(requestId: number, enabled: boolean) {
   return useQuery({
     queryKey: [...RUNS_KEY, "request", requestId],
     enabled,
+    // A run still preparing is refreshed until it settles on a state a person can act on.
+    refetchInterval: (query) => (query.state.data?.[0]?.status === "running" ? RUN_POLL_MS : false),
     queryFn: async () => {
       const { data } = await apiClient.get<AgentRun[]>("/copilot/agent/runs", {
         params: { purchase_request_id: requestId },
@@ -252,12 +255,17 @@ function useRunMutation<TInput>(send: (input: TInput) => Promise<AgentRun>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: send,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: RUNS_KEY });
-      // An approval changes the request (it becomes converted) and creates purchase orders.
-      void queryClient.invalidateQueries({ queryKey: ["purchase-requests"] });
-      void queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
-    },
+    // Returned, so the mutation stays pending until the screens have refetched and a button cannot be pressed twice.
+    // An approval changes the request (it becomes converted), creates purchase orders and moves budget commitments.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: RUNS_KEY }),
+        queryClient.invalidateQueries({ queryKey: ["requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["purchase-orders"] }),
+        queryClient.invalidateQueries({ queryKey: ["approvals"] }),
+        queryClient.invalidateQueries({ queryKey: ["budgets"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]),
   });
 }
 

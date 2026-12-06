@@ -57,17 +57,19 @@ export function AskTab() {
         </form>
       </Card>
 
-      {answer && !ask.isPending && (
-        <Card padding="md" className="space-y-4">
-          <section aria-label="Answer" aria-live="polite" className="space-y-2">
-            <h2 className="text-base font-semibold text-text-primary">
-              {answer.grounded ? "Answer" : "Not found in your documents"}
-            </h2>
-            <p className="whitespace-pre-wrap break-words text-sm text-text-primary">{answer.answer}</p>
-          </section>
-          <CitationList citations={answer.citations} />
-        </Card>
-      )}
+      <div aria-live="polite">
+        {answer && !ask.isPending && (
+          <Card padding="md" className="space-y-4">
+            <section aria-label="Answer" className="space-y-2">
+              <h2 className="text-base font-semibold text-text-primary">
+                {answer.grounded ? "Answer" : "Not found in your documents"}
+              </h2>
+              <p className="whitespace-pre-wrap break-words text-sm text-text-primary">{answer.answer}</p>
+            </section>
+            <CitationList citations={answer.citations} />
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

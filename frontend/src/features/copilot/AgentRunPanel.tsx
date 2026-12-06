@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/Label";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/toast-context";
+import { useAuth } from "@/lib/auth-context";
 import { formatDateTime, formatMoney } from "@/lib/utils";
 
 import { RecommendationView } from "./RecommendationView";
@@ -28,6 +29,8 @@ interface AgentRunPanelProps {
   requestStatus: string;
 }
 
+const OPEN_RUN_STATUSES: readonly AgentRun["status"][] = ["running", "awaiting_approval"];
+
 const TONE_OF_RUN: Record<AgentRun["status"], string> = {
   running: "pending",
   awaiting_approval: "submitted",
@@ -36,8 +39,21 @@ const TONE_OF_RUN: Record<AgentRun["status"], string> = {
   failed: "exception",
 };
 
+function cannotApproveReason(orderable: boolean, startedByMe: boolean, mayCreateOrders: boolean): string {
+  if (!orderable)
+    return "This recommendation cannot be ordered. You can reject it and start again once the request is fixed.";
+  if (!mayCreateOrders) return "Approving needs the permission to create purchase orders, which you do not have.";
+  if (startedByMe) {
+    return "Someone else who can create purchase orders has to approve this: you cannot approve a recommendation you started.";
+  }
+  return "You cannot approve this recommendation.";
+}
+
 function DecisionBox({ run, canApprove }: { run: AgentRun; canApprove: boolean }) {
   const { showToast } = useToast();
+  const { user, hasPermission } = useAuth();
+  const startedByMe = user?.id === run.created_by.id;
+  const mayCreateOrders = hasPermission("po:create");
   const approve = useApproveAgentRun();
   const reject = useRejectAgentRun();
   const [comment, setComment] = useState("");
@@ -70,11 +86,7 @@ function DecisionBox({ run, canApprove }: { run: AgentRun; canApprove: boolean }
         />
       </div>
       {!canApprove && (
-        <p className="text-sm text-text-secondary">
-          {orderable
-            ? "Someone else who can create purchase orders has to approve this: you cannot approve a recommendation you started."
-            : "This recommendation cannot be ordered. You can reject it and start again once the request is fixed."}
-        </p>
+        <p className="text-sm text-text-secondary">{cannotApproveReason(orderable, startedByMe, mayCreateOrders)}</p>
       )}
       <div className="flex flex-wrap gap-2">
         {canApprove && (
@@ -110,7 +122,7 @@ function RunBody({ run, canApprove }: { run: AgentRun; canApprove: boolean }) {
         Started by {run.created_by.full_name} · {formatDateTime(run.created_at)}
       </p>
       {run.status === "failed" && run.error_message && (
-        <p role="alert" className="rounded-control bg-danger-bg p-3 text-sm text-danger-fg">
+        <p role="alert" className="break-words rounded-control bg-danger-bg p-3 text-sm text-danger-fg">
           {run.error_message}
         </p>
       )}
@@ -131,7 +143,7 @@ function RunBody({ run, canApprove }: { run: AgentRun; canApprove: boolean }) {
         </p>
       )}
       {run.status === "rejected" && (
-        <p className="text-sm text-text-secondary">
+        <p className="break-words text-sm text-text-secondary">
           Rejected by {run.decided_by?.full_name ?? "—"} · {formatDateTime(run.decided_at)}
           {run.decision_comment && ` — ${run.decision_comment}`}
         </p>
@@ -152,7 +164,7 @@ export function AgentRunPanel({ requestId, requestStatus }: AgentRunPanelProps) 
   if (!allowed) return null;
 
   const latest = runs?.[0];
-  const canStart = requestStatus === "approved" && (!latest || latest.status !== "awaiting_approval");
+  const canStart = requestStatus === "approved" && (!latest || !OPEN_RUN_STATUSES.includes(latest.status));
 
   const startRun = async () => {
     try {

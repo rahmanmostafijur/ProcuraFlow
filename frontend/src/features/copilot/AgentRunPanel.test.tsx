@@ -90,7 +90,9 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
   };
 }
 
-function show(options: { status?: CopilotStatus; runs?: AgentRun[]; requestStatus?: string } = {}) {
+function show(
+  options: { status?: CopilotStatus; runs?: AgentRun[]; requestStatus?: string; permissions?: string[] } = {},
+) {
   const get = mockGet({
     "/copilot/status": options.status ?? STATUS_ON,
     "/copilot/agent/runs": options.runs ?? [],
@@ -103,7 +105,7 @@ function show(options: { status?: CopilotStatus; runs?: AgentRun[]; requestStatu
       />
       <Route path="/purchase-orders/:id" element={<p>Order page</p>} />
     </Routes>,
-    { route: "/requests/5" },
+    { route: "/requests/5", permissions: options.permissions ?? ["po:create"] },
   );
   return get;
 }
@@ -161,11 +163,35 @@ describe("AgentRunPanel", () => {
   });
 
   it("hides Approve from the person who started the run and explains why", async () => {
-    show({ runs: [run({ can_approve: false })] });
+    show({ runs: [run({ can_approve: false, created_by: person(1, "Me Myself") })] });
 
     expect(await screen.findByText(/you cannot approve a recommendation you started/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve and create draft orders" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+  });
+
+  it("names the missing permission, not the starter, when the person cannot create purchase orders", async () => {
+    show({ runs: [run({ can_approve: false })], permissions: [] });
+
+    expect(await screen.findByText(/needs the permission to create purchase orders/)).toBeInTheDocument();
+    expect(screen.queryByText(/you cannot approve a recommendation you started/)).not.toBeInTheDocument();
+  });
+
+  it("refreshes the request and the order lists after an approval so the page stops offering a new run", async () => {
+    const get = show({ runs: [run()] });
+    vi.spyOn(apiClient, "post").mockResolvedValue({ data: run({ status: "approved" }) });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Approve and create draft orders" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create draft orders" }));
+
+    await waitFor(() => expect(get.mock.calls.filter(([url]) => url === "/copilot/agent/runs").length).toBe(2));
+  });
+
+  it("offers no second run while one is still being prepared", async () => {
+    show({ runs: [run({ status: "running", recommendation: null, explanation: null, can_approve: false })] });
+
+    expect(await screen.findByText("Preparing")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /recommendation/ })).not.toBeInTheDocument();
   });
 
   it("lists what blocks an order and leaves only Reject", async () => {

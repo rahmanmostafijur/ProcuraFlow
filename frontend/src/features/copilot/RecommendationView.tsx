@@ -47,7 +47,9 @@ function LineRow({ line, currency }: { line: ProposedLine; currency: string }) {
       </div>
       <p className="text-sm tabular-nums text-text-secondary">
         {formatNumber(line.quantity)} × {formatNumber(line.unit_price, PRICE_FORMAT)} {currency}
-        {line.lead_time_days !== null && ` · ${line.lead_time_days} days to deliver`}
+        {` · ${line.price_source === "catalog" ? "contract price" : "request estimate"}`}
+        {line.lead_time_days !== null &&
+          ` · ${line.lead_time_days} ${line.lead_time_days === 1 ? "day" : "days"} to deliver`}
       </p>
       <p className="text-sm text-text-secondary">{line.reason}</p>
     </li>
@@ -84,7 +86,9 @@ export function RecommendationView({ recommendation, explanation }: Recommendati
           <p className="font-medium">This request cannot be ordered as it stands:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {recommendation.issues.map((issue) => (
-              <li key={issue}>{issue}</li>
+              <li key={issue} className="break-words">
+                {issue}
+              </li>
             ))}
           </ul>
         </div>
@@ -93,7 +97,7 @@ export function RecommendationView({ recommendation, explanation }: Recommendati
       {recommendation.orders.map((order) => (
         <section key={order.supplier_id} aria-label={`Order for ${order.supplier_name}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
-            <h3 className="text-sm font-semibold text-text-primary">{order.supplier_name}</h3>
+            <h3 className="min-w-0 break-words text-sm font-semibold text-text-primary">{order.supplier_name}</h3>
             <p className="text-sm font-semibold tabular-nums text-text-primary">{formatMoney(order.total, currency)}</p>
           </div>
           <ul className="divide-y divide-border">

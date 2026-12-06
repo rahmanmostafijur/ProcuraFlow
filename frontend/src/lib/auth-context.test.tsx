@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,11 +27,13 @@ function Probe() {
   );
 }
 
-function renderProvider() {
+function renderProvider(queryClient = new QueryClient()) {
   render(
-    <AuthProvider>
-      <Probe />
-    </AuthProvider>,
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -120,5 +123,24 @@ describe("AuthProvider cookie session", () => {
     expect(screen.getByTestId("state")).toHaveTextContent("anonymous");
     expect(hasSessionHint()).toBe(false);
     expect(post).toHaveBeenCalledWith("/auth/logout");
+  });
+
+  it("empties the query cache on logout so the next person never sees what was fetched for this one", async () => {
+    setSessionHint(true);
+    vi.spyOn(apiClient, "post").mockImplementation((url: string) =>
+      url === "/auth/refresh" ? ok({ access_token: "a" }) : ok(undefined),
+    );
+    vi.spyOn(apiClient, "get").mockReturnValue(ok(adminUser));
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["copilot", "status"], { enabled: true });
+    renderProvider(queryClient);
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("admin@example.com"));
+
+    await act(() => {
+      screen.getByText("logout").click();
+      return Promise.resolve();
+    });
+
+    expect(queryClient.getQueryData(["copilot", "status"])).toBeUndefined();
   });
 });

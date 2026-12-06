@@ -125,8 +125,10 @@ interface DocumentRowProps {
 function DocumentRow({ document, canManage, busy, onRetry, onDelete }: DocumentRowProps) {
   const detail = [
     document.supplier_name,
-    document.page_count !== null ? `${document.page_count} pages` : null,
-    document.status === "ready" ? `${document.chunk_count} passages` : null,
+    document.page_count !== null ? `${document.page_count} ${document.page_count === 1 ? "page" : "pages"}` : null,
+    document.status === "ready"
+      ? `${document.chunk_count} ${document.chunk_count === 1 ? "passage" : "passages"}`
+      : null,
     `added ${formatDateTime(document.created_at)} by ${document.uploaded_by.full_name}`,
   ].filter(Boolean);
 
@@ -136,18 +138,30 @@ function DocumentRow({ document, canManage, busy, onRetry, onDelete }: DocumentR
         <p className="break-words text-sm font-medium text-text-primary">{document.title}</p>
         <p className="break-words text-sm text-text-secondary">{detail.join(" · ")}</p>
         {document.status === "failed" && document.error_message && (
-          <p className="text-sm text-danger-fg">{document.error_message}</p>
+          <p className="break-words text-sm text-danger-fg">{document.error_message}</p>
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <StatusBadge status={TONE_OF_STATUS[document.status]} label={DOCUMENT_STATUS_LABELS[document.status]} />
         {canManage && document.can_retry && (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => onRetry(document)}>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            aria-label={`Try again: ${document.title}`}
+            onClick={() => onRetry(document)}
+          >
             Try again
           </Button>
         )}
         {canManage && (
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDelete(document)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            aria-label={`Delete ${document.title}`}
+            onClick={() => onDelete(document)}
+          >
             Delete
           </Button>
         )}

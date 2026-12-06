@@ -133,7 +133,7 @@ describe("CopilotPage", () => {
     expect(await screen.findByText("Acme contract")).toBeInTheDocument();
     expect(screen.getByText("Ready")).toBeInTheDocument();
     expect(screen.getByText("No text could be read from this PDF.")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Try again/ })).toHaveLength(1);
   });
 
   it("retries a failed document", async () => {
@@ -141,7 +141,7 @@ describe("CopilotPage", () => {
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: document({ id: 2, status: "pending" }) });
 
     fireEvent.click(await screen.findByRole("tab", { name: "Documents" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Try again/ }));
 
     await waitFor(() => expect(post).toHaveBeenCalledWith("/copilot/documents/2/retry"));
   });
@@ -151,7 +151,7 @@ describe("CopilotPage", () => {
     const remove = vi.spyOn(apiClient, "delete").mockResolvedValue({ data: null });
 
     fireEvent.click(await screen.findByRole("tab", { name: "Documents" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete Acme contract" }));
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
 
@@ -165,8 +165,8 @@ describe("CopilotPage", () => {
 
     expect(await screen.findByText("Acme contract")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Upload document" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Try again/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Delete/ })).not.toBeInTheDocument();
   });
 
   it("asks for a file before uploading", async () => {
