@@ -9,7 +9,6 @@ import { DOCUMENT_TYPE_LABELS, documentLink } from "@/components/approvals/docum
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { ErrorState } from "@/components/ui/ErrorState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { useToast } from "@/components/ui/toast-context";
@@ -28,7 +27,7 @@ export function ApprovalsPage() {
   const { showToast } = useToast();
   const [page, setPage] = useState(1);
   const [decision, setDecision] = useState<Decision | null>(null);
-  const { data, isLoading, isError } = useApprovalQueue(page, PAGE_SIZE);
+  const { data, isLoading, isError, refetch } = useApprovalQueue(page, PAGE_SIZE);
   const decide = useDecide();
 
   const submit = async (comment: string) => {
@@ -47,10 +46,16 @@ export function ApprovalsPage() {
     }
   };
 
+  // Sorting orders the rows on the page; the queue itself is paged by the server.
   const columns: Column<QueueItem>[] = [
-    { header: "Type", accessor: (row) => DOCUMENT_TYPE_LABELS[row.document_type] },
+    {
+      header: "Type",
+      sortValue: (row) => DOCUMENT_TYPE_LABELS[row.document_type],
+      accessor: (row) => DOCUMENT_TYPE_LABELS[row.document_type],
+    },
     {
       header: "Number",
+      sortValue: (row) => row.label,
       accessor: (row) => {
         const link = documentLink(row.document_type, row.document_id, row.po_id);
         return link ? (
@@ -62,9 +67,14 @@ export function ApprovalsPage() {
         );
       },
     },
-    { header: "Title", accessor: (row) => row.title },
-    { header: "Requester", accessor: (row) => row.requester.full_name },
-    { header: "Amount", accessor: (row) => formatCurrency(row.amount_base), isAmount: true },
+    { header: "Title", sortValue: (row) => row.title, accessor: (row) => row.title },
+    { header: "Requester", sortValue: (row) => row.requester.full_name, accessor: (row) => row.requester.full_name },
+    {
+      header: "Amount",
+      sortValue: (row) => Number(row.amount_base),
+      accessor: (row) => formatCurrency(row.amount_base),
+      isAmount: true,
+    },
     {
       header: "Step",
       accessor: (row) => (
@@ -76,7 +86,7 @@ export function ApprovalsPage() {
         </div>
       ),
     },
-    { header: "Submitted", accessor: (row) => formatDate(row.submitted_at) },
+    { header: "Submitted", sortValue: (row) => row.submitted_at, accessor: (row) => formatDate(row.submitted_at) },
     {
       header: "Decision",
       accessor: (row) => (
@@ -106,18 +116,19 @@ export function ApprovalsPage() {
       <PageHeader title="My approvals" description="Requests, orders and order changes waiting for your decision." />
 
       <Card>
-        {isError ? (
-          <ErrorState message="Your approvals could not be loaded." />
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={data?.items ?? []}
-            keyExtractor={(row) => `${row.document_type}-${row.document_id}`}
-            isLoading={isLoading}
-            emptyTitle="Nothing is waiting for you"
-            emptyDescription="When someone submits something you can approve, it appears here."
-          />
-        )}
+        <DataTable
+          caption="Approvals waiting for you"
+          columns={columns}
+          rows={data?.items ?? []}
+          keyExtractor={(row) => `${row.document_type}-${row.document_id}`}
+          isLoading={isLoading}
+          error={isError ? "Your approvals could not be loaded." : null}
+          onRetry={() => void refetch()}
+          stickyHeader
+          density="compact"
+          emptyTitle="Nothing is waiting for you"
+          emptyDescription="When someone submits something you can approve, it appears here."
+        />
         {data && (
           <Pagination
             page={page}
