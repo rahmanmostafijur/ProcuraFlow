@@ -1,7 +1,7 @@
 # Handover runbook: delivering ProcuraFlow to a company
 
 For the person delivering ProcuraFlow and for the administrator who will run it afterwards. It is a checklist, not a
-replacement for [HowToSetup.md](../HowToSetup.md), which has the full commands, or [RELEASE_CHECK.md](../RELEASE_CHECK.md),
+replacement for [HowToSetup.md](../HowToSetup.md), which has the full commands, or [limits-and-decisions.md](limits-and-decisions.md),
 which says what was and was not tested.
 
 **Read this first.** A full run of the Docker Compose stack, Caddy certificate issuance, the backup and restore scripts
@@ -112,7 +112,7 @@ Taken from the permission matrix in `backend/app/core/permissions.py`.
 
 Nobody can approve their own document, and a second person must release a payment run. A record outside someone's scope
 answers "not found", so identifiers cannot be probed. Finance cannot see supplier documents (they need the supplier-write
-permission); that is one of the decisions in RELEASE_CHECK.md.
+permission); that is one of the decisions in limits-and-decisions.md.
 
 ## Part 6. Running it afterwards
 
@@ -147,7 +147,7 @@ redeploy, emails not arriving, the backend exiting at start with a weak secret).
 - [ ] A one-page user guide for each role (Part 5 plus the acceptance script)
 - [ ] The support agreement: scope, hours, response time, cost of updates, who pays for hosting
 - [ ] The licence terms
-- [ ] `RELEASE_CHECK.md`, so they know what was verified and the known limits
+- [ ] `docs/limits-and-decisions.md`, so they know what was verified and the known limits
 
 ## Part 8. Tell them honestly
 
@@ -158,7 +158,7 @@ redeploy, emails not arriving, the backend exiting at start with a weak secret).
 - Supplier emails carry the order details but not the PDF; the PDF can be downloaded and sent separately.
 - Bank account numbers are stored unencrypted in the database, so protect the server and its backups.
 - It is built for one company per installation.
-- The other known limits and the decisions that are theirs to make are in RELEASE_CHECK.md.
+- The other known limits and the decisions that are theirs to make are in limits-and-decisions.md.
 
 ## Part 9. Sign-off
 

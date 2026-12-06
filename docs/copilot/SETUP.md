@@ -286,7 +286,7 @@ format to measure on text like yours; every expected document and page is valida
 
 ## 10. What was and was not verified
 
-See [REPORT.md](REPORT.md) for the build's own account. In short: the application logic, permissions, rate limits,
+See the "Not verified" section of [ARCHITECTURE.md](ARCHITECTURE.md). In short: the application logic, permissions, rate limits,
 audit, approval safety and the user interface are covered by tests that run against fakes. Nothing that talks to AWS or
 Pinecone has been run, and no accuracy or cost figure exists for the real services. Section 6 and section 7
 (`--provider configured`) are how you obtain those.

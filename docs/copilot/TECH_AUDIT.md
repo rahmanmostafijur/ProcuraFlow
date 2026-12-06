@@ -54,7 +54,7 @@ feature, that is listed under the heading with the reason.
   `describe_index`) works, that the real service accepts these filters and metadata, its real throttling, and whether
   deleting ids in a namespace that does not exist yet returns 404.
 - **Deliberate choice.** The official client is used directly, not `langchain-pinecone`, which pulls in OpenAI libraries
-  a Bedrock product has no use for (`PROGRESS.md`, `ADR-001`).
+  a Bedrock product has no use for (`ADR-001`).
 
 ## LangChain
 

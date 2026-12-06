@@ -61,7 +61,7 @@ Provider plan names, limits and prices change often; this document deliberately 
 shape of the decision. Total the three current paid plans from their pricing pages. Route B has more moving parts and
 three bills; route A has one bill and one server to keep patched.
 
-ProcuraFlow itself is described in `PLAN.md` as a one-time licence with no monthly fee. The ranges above are
+ProcuraFlow itself is intended as a one-time licence with no monthly fee. The ranges above are
 infrastructure only. The price and terms of the licence are not in this repository; there is no `LICENSE` file yet.
 
 ## Storage growth
