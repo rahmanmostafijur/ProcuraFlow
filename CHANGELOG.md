@@ -58,6 +58,13 @@ All notable changes to ProcuraFlow are recorded here. The format follows
   motion that is fully off under reduced motion), and every record status, including Copilot runs and documents, has a
   chip with a word. `npm run check:contrast` now checks 114 pairings. No backend, permission or API change. Notes:
   `docs/redesign/STAGE-NOTES.md`.
+- **Frontend redesign, stage 2 (shell, dashboard, requests, approvals).** The sidebar marks the current page with a bar
+  and a tint, shows the approval count, and ends with a Copilot card (only while the Copilot is on and the person may
+  use it) and the version. The top bar has search with its shortcut, notifications, the theme toggle and an account menu
+  with company, base currency and fiscal-year start. The dashboard greets the person, links its stat tiles to the lists
+  they count, charts spend by supplier and by month, and lists what needs the person's attention; overdue payables and
+  invoice exceptions show only for people who may read invoices. The requests list and the approvals queue are dense,
+  sortable tables with readable status chips. No backend, permission or API change.
 
 ## [1.0.0] - release date to be set when the release check passes
 

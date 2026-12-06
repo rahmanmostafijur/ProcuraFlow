@@ -98,3 +98,119 @@ only when `backend/app/models/enums.py` is present (it is in this repository).
   default label; this was left alone to avoid touching unrelated pages.
 - The forced-state cells on the showcase page copy the hover and pressed classes by hand, so they can drift from
   `button-styles.ts`.
+
+## Stage 2: app shell, dashboard, purchase requests, approvals
+
+Same branch, frontend only. No backend, permission, state-machine or API-contract change, no new endpoint, no new
+dependency. Every figure on screen comes from an endpoint the app already called.
+
+### What was done
+
+- **Sidebar.** Groups and headings as before; the current page has a left bar as well as the `bg-sidebar-active` tint
+  (not colour alone) and `aria-current`. The Approvals badge is the existing queue total. The foot has a Copilot card
+  ("Ask questions about your uploaded contracts.", link "Open Copilot") shown only when the Copilot is enabled and the
+  person has `can_ask` or `can_manage_documents`. That rule moved into one hook, `use-copilot-available.ts`, now shared
+  by the nav item, the palette actions and the card. The version label comes from `package.json` through a Vite
+  `define` (`__APP_VERSION__`). Collapsed sidebar hides the card and version.
+- **Top bar.** Search button opens the command palette and shows `Ctrl K` or the Apple shortcut for the platform; bell
+  and theme toggle unchanged; the profile link and sign out moved into an account menu showing name, e-mail, role,
+  company, base currency and the fiscal-year start month (from `/company-settings`; `formatMonthName` added to
+  `lib/format.ts`). The menu closes on Escape and returns focus. The notification panel uses the menu shadow and spans
+  the screen width on a phone.
+- **Mobile drawer.** The existing `Drawer` already trapped focus, closed on Escape and had a scrim; it gained a
+  `width="sm"` option so the scrim stays visible at 375 px, and the drawer now carries the same Copilot card and version.
+  The menu button, skip link and landmarks are unchanged.
+- **Dashboard.** Greeting from the browser clock and the first name (no emoji); a period select (3, 6, 12 months) that
+  drives the existing `months` parameter of the monthly trend; eight tiles (seven without `invoice:read`) that each link
+  to the list they count: committed spend with its trend line, waiting for your approval, overdue payables (with the
+  count of invoices needing attention), pending orders, upcoming deliveries, inventory value, active suppliers, low
+  stock; a donut (spend by supplier) and an area chart (monthly spend), both with a visually hidden data table; a
+  "Needs your attention" table; recent activity with relative times (absolute time in the tooltip). Budget health,
+  expiring documents and recent activity keep their permission rules. Skeletons while loading, empty states, and an error
+  with Try again on every card. The order pipeline strip is gone; its numbers are tiles.
+- **Requests.** List: dense sortable table with sticky header, default status words, a readable status filter, the
+  shared Checkbox for "Mine", different empty states for an unfiltered and a filtered list (with Clear filters), error
+  with retry. Detail: loading skeleton, titled not-found state with a link back, denser lines table. Form: numbered
+  lines with the remove button in the line header. The approval history chip shows the default word.
+- **Approvals.** Dense sortable table with sticky header and a retry on error. Approve and Reject, their labels,
+  endpoints and dialog are untouched. The delegation table's empty column header became "Action".
+- `useInvoices` gained an optional `enabled` argument so people without `invoice:read` never request invoices. The
+  `DashboardSummary` type gained `payables_outstanding`, `payables_overdue` and `invoices_needing_attention`, which the
+  endpoint already returned.
+
+### Commits
+
+| Hash | Subject |
+|---|---|
+| 1d59f5e | feat: grouped sidebar with a marked current page, approval count, Copilot card and version label |
+| 74adad2 | feat: top bar with search and shortcut hint, and an account menu showing company, base currency and fiscal year |
+| 78f1b76 | test: shell landmarks, mobile drawer focus, Escape, scrim and Tab wrap, top bar search and account menu |
+| 6856fe4 | feat: stat tiles can link to the list they count, and the donut can show a total in its hole |
+| 6b16880 | feat: pure helpers for the dashboard greeting, supplier spend slices and the attention list |
+| 9d9ee32 | feat: role-aware dashboard with a greeting, linked stat tiles, spend charts and a Needs your attention table |
+| a3b2289 | feat: restyle the requests list as a dense, sortable table with readable status chips and honest empty states |
+| 8ffbcd7 | feat: request detail with a loading skeleton, a clear not-found state and a denser lines table; numbered lines in the form |
+| fd883ec | feat: restyle the approvals queue as a dense table with sticky header, sortable columns and a retry on error |
+| d7ca40d | test: type the status filter assertion in the requests list test so lint passes |
+| 00f4fda | fix: keep Approve and Reject in view on a phone-width approvals table |
+
+6856fe4 also contains the deletion of `PipelineStrip.tsx` (it was staged before the commit), so that one commit does not
+build on its own because `DashboardPage` still imports the file; the next commits fix it, and history was not rewritten.
+
+### Check results (run from `D:\ProcuraFlow\frontend`, after the last code change)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | clean |
+| `npm run lint` | clean (one finding in a new test, fixed in d7ca40d, before the final run) |
+| `npm run format:check` | all files use Prettier style |
+| `npm test` | 82 files, 578 tests passed (133.0 s) |
+| `npm run build` | built in 17.11 s |
+| `npm run check:contrast` | all 114 pairings pass, dark blocks match (unchanged) |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+
+Tests: 513 before, 578 now (65 new: shell and drawer, sidebar foot, dashboard roles and states, helpers, requests list,
+detail, form and approvals). No test was deleted, skipped or weakened. Existing tests changed only where markup
+legitimately changed: `DashboardPage.test.tsx` (titles "Committed Spend by Month" and "Recent Activity" became "Monthly
+spend" and "Recent activity"; the summary fixture gained the three new fields; the chart needs a `ResizeObserver` stub
+now that a chart renders). The contrast script needed no new pairing: every new text and background combination (avatar
+initials on the brand tint, the version label on the sidebar, the search hint, the donut centre, the "Your approval" chip)
+is a pairing already in the 114.
+
+### Deviations from the mockups, and why
+
+- **Spend by category is not shown.** No endpoint returns spend by category. The donut shows committed spend by supplier
+  (top five plus "Other suppliers") from `/reports/supplier-performance`, labelled "all time", which is what that report
+  covers. The centre total is the sum of those slices, so it can differ from the monthly figure.
+- **No trend percentage on tiles** (mockup "up 12 %"). The API returns no previous-period figure, so only the existing
+  monthly series is drawn as a sparkline on the committed-spend tile. The mockup's "Committed vs budget" tile is not
+  shown: no single committed-versus-budget figure exists (budget health stays its own card for `budget:read`).
+- **Needs your attention** lists the person's approvals (any document type) and, for `invoice:read`, invoices whose match
+  failed (status exception), an invoice that is both appears once. Overdue invoices are a tile (amount computed by the
+  server) rather than rows, because listing them needs "today" in the company time zone and no endpoint filters them.
+  Rows read "Review" or "Open", never colour only.
+- **Recent activity** is the audit feed (`audit:read`), so it reads "Name signed in" and "Name budget adjusted", not the
+  mockup's document sentences, and only for people who may read the audit log.
+- The mockup's period select ("This period") is a 3, 6, 12 month select because that is the parameter the API has; it
+  changes the monthly chart and the committed-spend tile, not the other tiles.
+- No avatar photo, notification count of 3, "Compliance" item or purple palette, as in `PLAN.md`. The company's brand colour
+  still only tints the logo tile.
+- On a phone the approvals table hides the type, requester, step and submitted columns and pins the decision column to
+  the right edge (a screenshot at 375 px showed the buttons off-screen otherwise). The other tables were not given a
+  stacked-card layout; they scroll sideways inside a named, keyboard-focusable region.
+- Table sorting on requests and approvals orders the rows of the current page only; the API has no sort parameter.
+- Version label reads `v1.0.0` from `package.json`, not a build or commit identifier.
+
+### Not looked at in a browser
+
+I started the demo backend (PostgreSQL on 127.0.0.1:55432, database `procuraflow_dev`, `DEMO_MODE=true`,
+`demo_reset --confirm procuraflow_dev`) and the Vite dev server, and looked at screenshots, with an axe run (no
+violations after fixes) and a horizontal-overflow check (0) of: the dashboard (admin light and dark, finance dark,
+employee light at 375 px), requests, request detail, the new-request dialog (dark), approvals (finance, light 1440 and
+dark 375 and light 375 after the phone fix), the mobile drawer (375 px, light), the account menu (dark) and the Copilot card (the status request was
+intercepted to say "enabled", because the demo has no Copilot configured). The four routes dashboard, requests,
+approvals and request detail were also checked for overflow and axe at 375, 768 and 1920 px as the admin in light mode.
+
+Not checked: any other screen under the new shell; dark mode at 768 and 1920 px; the loading skeletons and error states
+in a browser (unit tests only); the drawer and account menu with a screen reader; the collapsed sidebar; Safari or
+Firefox; the Copilot card with a real Copilot configuration. The README screenshots were not refreshed (stage 8).
