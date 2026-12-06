@@ -34,6 +34,12 @@ export default {
         "brand-subtle-fg": token("brand-subtle-fg"),
         accent: { DEFAULT: token("accent"), fg: token("on-accent") },
         focus: token("focus"),
+        sidebar: {
+          DEFAULT: token("sidebar-bg"),
+          active: token("sidebar-active-bg"),
+          "active-fg": token("sidebar-active-fg"),
+        },
+        "copilot-card": { DEFAULT: token("copilot-card-bg"), fg: token("copilot-card-fg") },
         success: { bg: token("success-bg"), fg: token("success-fg") },
         warning: { bg: token("warning-bg"), fg: token("warning-fg") },
         danger: {
