@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 
@@ -27,41 +26,13 @@ from app.copilot.evaluation import (
     estimate_run,
     run_evaluation,
 )
-from app.copilot.fakes import FakeChatModel, HashEmbeddingModel, InMemoryVectorStore
-from app.copilot.interfaces import ProviderError, VectorMatch
+from app.copilot.interfaces import ProviderError
 from app.copilot.providers import Providers
-from app.core.config import Settings
+from tests.cli_helpers import CountingVectors, fake_providers, never_ask, never_build, real_settings
 from tests.conftest_copilot import copilot_settings
 
 CORPUS = DEFAULT_EVAL_DIR / "corpus.json"
 QUESTIONS = DEFAULT_EVAL_DIR / "questions.json"
-
-
-class CountingVectors(InMemoryVectorStore):
-    """An in-memory store that can say how many vectors remain in any namespace and can fail on demand."""
-
-    def __init__(self, fail_queries: bool = False) -> None:
-        super().__init__()
-        self.fail_queries = fail_queries
-
-    def total(self) -> int:
-        return sum(len(records) for records in self._namespaces.values())
-
-    async def query(
-        self, namespace: str, vector: Sequence[float], top_k: int, access_values: Sequence[str]
-    ) -> list[VectorMatch]:
-        if self.fail_queries:
-            raise ProviderError("the store is down")
-        return await super().query(namespace, vector, top_k, access_values)
-
-
-def fake_providers(vectors: InMemoryVectorStore | None = None, dimension: int = 256) -> Providers:
-    return Providers(
-        chat=FakeChatModel(),
-        embeddings=HashEmbeddingModel(dimension),
-        vectors=vectors or InMemoryVectorStore(),
-        is_real=False,
-    )
 
 
 def write_json(path: Path, data: object) -> Path:
@@ -320,25 +291,6 @@ def test_an_unknown_cost_is_said_to_be_unknown_not_zero() -> None:
 
 
 # --- the command ----------------------------------------------------------------------------------------------------
-
-
-def never_build(_settings: object) -> Providers:
-    raise AssertionError("a provider was built when none should be")
-
-
-def never_ask(_prompt: str) -> str:
-    raise AssertionError("the person was prompted when they should not have been")
-
-
-def real_settings(**overrides: object) -> Settings:
-    return copilot_settings(
-        copilot_provider="aws",
-        copilot_chat_model_id="chat-model-for-tests",
-        copilot_embedding_model_id="embedding-model-for-tests",
-        copilot_pinecone_api_key="not-a-real-key",
-        copilot_pinecone_index_name="test-index",
-        **overrides,
-    )
 
 
 def test_the_default_run_uses_the_fakes_and_writes_a_report(

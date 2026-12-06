@@ -12,12 +12,12 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from app.cli.copilot_guard import confirm_spend, refusal_reason
 from app.copilot.eval_corpus import DEFAULT_EVAL_DIR, CorpusError, load_documents, load_questions
 from app.copilot.evaluation import estimate_run, run_evaluation
 from app.copilot.providers import build_providers
 from app.core.config import Settings, get_settings
 
-CONFIRMATION = "yes"
 EXIT_OK = 0
 EXIT_REFUSED = 2
 
@@ -40,26 +40,6 @@ def _fake_settings() -> Settings:
     return get_settings().model_copy(update={"copilot_enabled": True, "copilot_provider": "fake"})
 
 
-def _refusal(settings: Settings) -> str | None:
-    """Why a run against the configured services cannot start, or None when it may."""
-    if settings.demo_mode:
-        return "Demo mode is on: the Copilot never calls real services there."
-    if not settings.copilot_enabled:
-        return "COPILOT_ENABLED is not true, so no services are configured. Use --provider fake for an offline run."
-    if settings.copilot_provider == "fake":
-        return "COPILOT_PROVIDER is 'fake'. Use --provider fake for an offline run."
-    return None
-
-
-def _confirm(settings: Settings, estimate_lines: Sequence[str], ask: Callable[[str], str]) -> bool:
-    print("This run calls real services and is billed to the configured AWS and Pinecone accounts.")
-    print(f"  embedding model: {settings.copilot_embedding_model_id}, region {settings.copilot_aws_region}")
-    print(f"  vector index:    {settings.copilot_pinecone_index_name}")
-    for line in estimate_lines:
-        print(f"  {line}")
-    return ask(f"Type '{CONFIRMATION}' to continue, anything else cancels: ").strip().lower() == CONFIRMATION
-
-
 def main(argv: Sequence[str] | None = None, *, ask: Callable[[str], str] = input) -> int:
     args = parse_args(argv)
     try:
@@ -73,9 +53,9 @@ def main(argv: Sequence[str] | None = None, *, ask: Callable[[str], str] = input
         settings = _fake_settings()
     else:
         settings = get_settings()
-        reason = _refusal(settings)
+        reason = refusal_reason(settings)
         if reason:
-            print(reason, file=sys.stderr)
+            print(f"{reason} For an offline run use --provider fake.", file=sys.stderr)
             return EXIT_REFUSED
         estimate = estimate_run(documents, questions, settings)
         cost = f"${estimate.cost_usd}" if estimate.cost_usd is not None else "unknown (no COPILOT_PRICE_EMBED_PER_1K)"
@@ -84,7 +64,7 @@ def main(argv: Sequence[str] | None = None, *, ask: Callable[[str], str] = input
             f"about {estimate.embedding_tokens} embedding tokens, estimated cost {cost}",
             "no chat model is called; the temporary vectors are deleted afterwards",
         ]
-        if not _confirm(settings, lines, ask):
+        if not confirm_spend(settings, lines, ask):
             print("Cancelled. Nothing was called.", file=sys.stderr)
             return EXIT_REFUSED
 
