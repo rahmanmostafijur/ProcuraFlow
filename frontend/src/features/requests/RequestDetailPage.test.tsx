@@ -43,6 +43,15 @@ describe("RequestDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Create purchase orders" })).not.toBeInTheDocument();
   });
 
+  it("makes the lines table a named region the keyboard can scroll", async () => {
+    show(purchaseRequest({ status: "draft" }), ["request:create"]);
+
+    const region = await screen.findByRole("region", { name: "Request lines" });
+
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region).toContainElement(screen.getByRole("table"));
+  });
+
   it("submits a draft", async () => {
     show(purchaseRequest({ status: "draft" }), ["request:create"]);
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: purchaseRequest({ status: "submitted" }) });

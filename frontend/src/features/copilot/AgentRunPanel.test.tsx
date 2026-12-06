@@ -239,6 +239,7 @@ describe("AgentRunPanel", () => {
     });
 
     expect(await screen.findByRole("link", { name: "Order 11" })).toHaveAttribute("href", "/purchase-orders/11");
+    expect(screen.getByRole("link", { name: "Order 11" })).toHaveClass("underline"); // not told apart by colour alone
     expect(screen.getByRole("link", { name: "Order 12" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /recommendation/ })).not.toBeInTheDocument();
   });

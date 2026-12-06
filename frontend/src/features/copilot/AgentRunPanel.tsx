@@ -135,7 +135,7 @@ function RunBody({ run, canApprove }: { run: AgentRun; canApprove: boolean }) {
           {run.purchase_order_ids.map((id, index) => (
             <span key={id}>
               {index > 0 && ", "}
-              <Link to={`/purchase-orders/${id}`} className="text-brand hover:underline">
+              <Link to={`/purchase-orders/${id}`} className="text-brand underline">
                 Order {id}
               </Link>
             </span>
