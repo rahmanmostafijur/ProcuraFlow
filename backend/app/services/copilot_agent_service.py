@@ -9,13 +9,14 @@ transaction that ``convert_request`` commits. A second approval finds the run al
 import logging
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.copilot.agent.models import RunPayload
 from app.copilot.agent.recommend import build_recommendation, recommendation_hash
@@ -26,6 +27,7 @@ from app.core.deps import has_permission
 from app.models.copilot import OPEN_RUN_STATUSES, CopilotAgentRun
 from app.models.enums import PurchaseRequestStatus
 from app.models.purchase_request import PurchaseRequest
+from app.models.role import Role
 from app.models.user import User
 from app.schemas.copilot_agent import AgentRunRead
 from app.schemas.person import PersonRead
@@ -46,8 +48,11 @@ STATUS_RUNNING = "running"
 STATUS_AWAITING = "awaiting_approval"
 LIST_LIMIT = 100
 APPROVE_PERMISSION = "po:create"
+# A run is prepared within a minute or two; one still 'running' after this is orphaned (the process died).
+STALE_RUNNING = timedelta(minutes=10)
 
 MSG_RUN_FAILED = "The recommendation could not be prepared. Try again in a moment."
+MSG_RUN_ORPHANED = "This recommendation was never finished (the server stopped while preparing it). Start a new run."
 MSG_PRICES_CHANGED = "Prices, suppliers or the budget changed after this recommendation was made. Start a new run."
 MSG_ORDERS_FAILED = "The purchase orders could not be created. Nothing was changed; try again or ask for help."
 
@@ -144,6 +149,10 @@ async def _to_read(
     )
 
 
+def _is_orphaned(run: CopilotAgentRun) -> bool:
+    return run.status == STATUS_RUNNING and datetime.now(UTC) - run.updated_at > STALE_RUNNING
+
+
 async def _open_run(db: AsyncSession, request_id: int) -> CopilotAgentRun | None:
     run: CopilotAgentRun | None = await db.scalar(
         select(CopilotAgentRun).where(
@@ -192,7 +201,19 @@ async def list_runs(
     return [await _to_read(db, run, request, user) for run, request in rows]
 
 
-async def _fail_run(db: AsyncSession, run_id: int, actor: User, message: str) -> None:
+async def _fresh_user(db: AsyncSession, user_id: int) -> User:
+    """The user again, with the role and permissions loaded. A rollback expires every object of the session, and an
+    expired attribute cannot be read in async code, so anything that runs after a rollback starts from here."""
+    stmt = (
+        select(User)
+        .options(selectinload(User.role).selectinload(Role.permissions))
+        .where(User.id == user_id)
+        .execution_options(populate_existing=True)
+    )
+    return (await db.execute(stmt)).scalar_one()
+
+
+async def _fail_run(db: AsyncSession, run_id: int, actor_id: int, message: str, action: str = "failed") -> None:
     """Mark a run failed in a fresh transaction (the failed one has been rolled back)."""
     run = await db.get(CopilotAgentRun, run_id, populate_existing=True)
     if run is None:
@@ -201,8 +222,8 @@ async def _fail_run(db: AsyncSession, run_id: int, actor: User, message: str) ->
     run.error_message = message
     await record_audit_event(
         db,
-        user_id=actor.id,
-        action="copilot_agent_run_failed",
+        user_id=actor_id,
+        action=f"copilot_agent_run_{action}",
         entity_type="copilot_agent_run",
         entity_id=run.id,
         extra_data={"reason": message},
@@ -220,13 +241,17 @@ async def start_run(
         raise _error(
             status.HTTP_409_CONFLICT, f"Only an approved request can be ordered; this one is '{request.status.value}'"
         )
+    user_id = user.id
     existing = await _open_run(db, request_id)
+    if existing is not None and _is_orphaned(existing):
+        await _fail_run(db, existing.id, user_id, MSG_RUN_ORPHANED, action="expired")
+        existing = None
     if existing is not None:
         return await _to_read(db, existing, request, user, already_open=True), False
-    await usage.enforce_rate_limit(db, settings, user.id, KIND_AGENT_RUN)
+    await usage.enforce_rate_limit(db, settings, user_id, KIND_AGENT_RUN)
 
     run = CopilotAgentRun(
-        purchase_request_id=request_id, created_by=user.id, status=STATUS_RUNNING, thread_id=str(uuid.uuid4())
+        purchase_request_id=request_id, created_by=user_id, status=STATUS_RUNNING, thread_id=str(uuid.uuid4())
     )
     db.add(run)
     try:
@@ -236,10 +261,12 @@ async def start_run(
         raced = await _open_run(db, request_id)
         if raced is None:
             raise
+        user = await _fresh_user(db, user_id)
+        request = await get_request(db, request_id, user)
         return await _to_read(db, raced, request, user, already_open=True), False
     await record_audit_event(
         db,
-        user_id=user.id,
+        user_id=user_id,
         action="copilot_agent_run_started",
         entity_type="copilot_agent_run",
         entity_id=run.id,
@@ -248,6 +275,8 @@ async def start_run(
     run_id, thread_id = run.id, run.thread_id
     await db.commit()
     await _prepare_recommendation(db, providers, settings, saver, user, run_id, thread_id, request_id)
+    # The preparation may have rolled back, which expires the user and the request; read them again.
+    user = await _fresh_user(db, user_id)
     run, request = await _load_run(db, run_id, user)
     return await _to_read(db, run, request, user), True
 
@@ -264,6 +293,7 @@ async def _prepare_recommendation(
 ) -> None:
     """Run the graph up to the human decision and store what it found; any failure ends the run as failed."""
     started = time.perf_counter()
+    user_id = user.id
     context = _context(db, providers, settings, user)
     try:
         values = await _graph(saver).ainvoke(
@@ -274,12 +304,12 @@ async def _prepare_recommendation(
         )
     except HTTPException as error:
         await db.rollback()
-        await _fail_run(db, run_id, user, str(error.detail))
+        await _fail_run(db, run_id, user_id, str(error.detail))
         return
     except Exception:
         logger.exception("copilot agent run %s failed while preparing a recommendation", run_id)
         await db.rollback()
-        await _fail_run(db, run_id, user, MSG_RUN_FAILED)
+        await _fail_run(db, run_id, user_id, MSG_RUN_FAILED)
         return
 
     telemetry = values.get("telemetry", {})
@@ -291,7 +321,7 @@ async def _prepare_recommendation(
     usage.record_usage(
         db,
         settings,
-        user_id=user.id,
+        user_id=user_id,
         kind=KIND_AGENT_RUN,
         model_id=str(telemetry.get("model_id", providers.chat.model_id)),
         chat=TokenUsage(telemetry.get("chat_input_tokens", 0), telemetry.get("chat_output_tokens", 0)),
@@ -301,7 +331,7 @@ async def _prepare_recommendation(
     )
     await record_audit_event(
         db,
-        user_id=user.id,
+        user_id=user_id,
         action="copilot_agent_run_recommended",
         entity_type="copilot_agent_run",
         entity_id=run_id,

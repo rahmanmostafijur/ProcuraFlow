@@ -1,6 +1,7 @@
 """The purchasing agent API: recommendation, human approval, the draft orders, and everything that must not happen."""
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -10,6 +11,7 @@ from psycopg.conninfo import conninfo_to_dict
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.copilot.agent.recommend import build_recommendation
 from app.copilot.checkpointer import psycopg_conninfo
 from app.copilot.interfaces import ProviderError, TransientProviderError
 from app.core.clock import utc_today
@@ -17,13 +19,14 @@ from app.core.database_url import normalize_database_url
 from app.core.security import hash_password
 from app.models.audit import AuditLog
 from app.models.catalog import CatalogItem
-from app.models.copilot import CopilotUsage
+from app.models.copilot import CopilotAgentRun, CopilotUsage
 from app.models.permission import Permission
 from app.models.purchase_order import PurchaseOrder
 from app.models.role import Role
 from app.models.supplier import Supplier
 from app.models.user import User
-from app.services.copilot_agent_service import MSG_ORDERS_FAILED, MSG_PRICES_CHANGED
+from app.services import copilot_agent_service as agent_service
+from app.services.copilot_agent_service import MSG_ORDERS_FAILED, MSG_PRICES_CHANGED, MSG_RUN_FAILED, STALE_RUNNING
 from app.services.request_conversion_service import convert_request
 from tests.agent_helpers import REQUESTS, RUNS, World, approve_run, make_world, reject_run, start_run
 from tests.conftest_copilot import AgentEnv, AgentFactory
@@ -628,6 +631,97 @@ async def test_a_failure_while_creating_the_orders_changes_nothing_and_the_appro
     assert (after_failure["status"], after_failure["decided_by"]) == ("awaiting_approval", None)
     assert second.status_code == 200
     assert await _order_count(db_session) == 2
+
+
+async def test_a_failure_while_preparing_ends_the_run_as_failed_and_a_new_run_can_start(
+    client: AsyncClient,
+    auth_headers: AuthHeaders,
+    db_session: AsyncSession,
+    agent: AgentEnv,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    world = await _world(client, auth_headers, db_session)
+    real = build_recommendation
+    calls: list[int] = []
+
+    async def flaky(*args: Any, **kwargs: Any) -> Any:
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("database exploded, secret detail")
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr("app.copilot.agent.graph.build_recommendation", flaky)
+
+    first = await start_run(client, world.officer, world.request_id)
+    second = await start_run(client, world.officer, world.request_id)
+
+    assert first.status_code == 201, first.text
+    assert (first.json()["status"], first.json()["error_message"]) == ("failed", MSG_RUN_FAILED)
+    assert "secret" not in first.text
+    assert (second.status_code, second.json()["status"], second.json()["already_open"]) == (
+        201,
+        "awaiting_approval",
+        False,
+    )
+    assert "copilot_agent_run_failed" in await _audit(db_session)
+
+
+async def test_two_starts_at_the_same_moment_give_the_same_run_not_an_error(
+    client: AsyncClient,
+    auth_headers: AuthHeaders,
+    db_session: AsyncSession,
+    agent: AgentEnv,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    world = await _world(client, auth_headers, db_session)
+    first = await _started(client, world)
+    real_open_run = agent_service._open_run
+    seen: list[int] = []
+
+    async def blind_once(db: AsyncSession, request_id: int) -> Any:
+        seen.append(1)
+        return None if len(seen) == 1 else await real_open_run(db, request_id)
+
+    monkeypatch.setattr(agent_service, "_open_run", blind_once)
+
+    raced = await start_run(client, world.officer, world.request_id)
+
+    assert raced.status_code == 200, raced.text
+    assert (raced.json()["id"], raced.json()["already_open"]) == (first["id"], True)
+
+
+async def test_a_run_left_running_by_a_dead_process_is_expired_so_the_request_is_not_blocked(
+    client: AsyncClient, auth_headers: AuthHeaders, db_session: AsyncSession, agent: AgentEnv
+) -> None:
+    world = await _world(client, auth_headers, db_session)
+    orphan = await _started(client, world)
+    long_ago = datetime.now(UTC) - STALE_RUNNING - timedelta(minutes=1)
+    await db_session.execute(
+        update(CopilotAgentRun).where(CopilotAgentRun.id == orphan["id"]).values(status="running", updated_at=long_ago)
+    )
+    await db_session.commit()
+
+    fresh = await start_run(client, world.officer, world.request_id)
+
+    assert (fresh.status_code, fresh.json()["already_open"]) == (201, False)
+    assert fresh.json()["id"] != orphan["id"]
+    assert await _run_status(client, world, orphan["id"]) == "failed"
+    assert "copilot_agent_run_expired" in await _audit(db_session)
+
+
+async def test_a_run_still_being_prepared_is_returned_not_duplicated(
+    client: AsyncClient, auth_headers: AuthHeaders, db_session: AsyncSession, agent: AgentEnv
+) -> None:
+    world = await _world(client, auth_headers, db_session)
+    running = await _started(client, world)
+    await db_session.execute(
+        update(CopilotAgentRun).where(CopilotAgentRun.id == running["id"]).values(status="running")
+    )
+    await db_session.commit()
+
+    again = await start_run(client, world.officer, world.request_id)
+
+    assert (again.status_code, again.json()["id"], again.json()["already_open"]) == (200, running["id"], True)
 
 
 async def test_orders_made_by_hand_in_the_meantime_stop_the_approval_without_duplicates(
