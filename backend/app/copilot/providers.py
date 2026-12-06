@@ -11,6 +11,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 
+from app.copilot.deps import CopilotSettings
 from app.copilot.fakes import FakeChatModel, HashEmbeddingModel, InMemoryVectorStore
 from app.copilot.interfaces import ChatModel, EmbeddingModel, VectorStore
 from app.copilot.resilience import ResilientChatModel, ResilientEmbeddingModel, ResilientVectorStore
@@ -66,10 +67,9 @@ def _cached_providers() -> Providers:
     return build_providers(get_settings())
 
 
-def get_providers() -> Providers:
+def get_providers(settings: CopilotSettings) -> Providers:
     """FastAPI dependency. 404 when the Copilot is off (the routes do not exist as far as a client can tell), 503
     when it is on but cannot run here."""
-    settings = get_settings()
     if not settings.copilot_enabled:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
     try:

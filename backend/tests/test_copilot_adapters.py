@@ -267,11 +267,9 @@ def test_the_aws_provider_passes_the_configured_ids_region_and_dimension_to_the_
     assert created["embed"]["dimensions"] == 4
 
 
-def test_the_dependency_answers_404_when_the_copilot_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("app.copilot.providers.get_settings", _settings)
-
+def test_the_dependency_answers_404_when_the_copilot_is_off() -> None:
     with pytest.raises(HTTPException) as error:
-        get_providers()
+        get_providers(_settings())
 
     assert error.value.status_code == 404
 
@@ -280,11 +278,10 @@ def test_the_dependency_answers_503_when_a_real_provider_cannot_run_here(monkeyp
     def refuse() -> Providers:
         raise CopilotUnavailableError("switched off in the demo")
 
-    monkeypatch.setattr(providers_module, "get_settings", lambda: _settings(**AWS))
     monkeypatch.setattr(providers_module, "_cached_providers", refuse)
 
     with pytest.raises(HTTPException) as error:
-        get_providers()
+        get_providers(_settings(**AWS))
 
     assert error.value.status_code == 503
     assert "demo" in str(error.value.detail)
