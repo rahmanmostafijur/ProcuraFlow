@@ -258,7 +258,7 @@ Whether the first sign-in forces a password change is not verified here; change 
 
 ## 8. Scheduled jobs
 
-Two commands are meant for cron. Run them inside the backend container:
+Two commands are meant for cron (a third, `copilot_maintenance`, only if you use the Copilot). Run them inside the backend container:
 
 ```bash
 docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.daily_jobs
@@ -267,6 +267,10 @@ docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend pyth
 
 - `daily_jobs`: creates notifications for expiring supplier documents and overdue approvals. Run once a day.
 - `send_emails`: retries queued messages (after a mail outage). Run every few minutes if you rely on email.
+- `copilot_maintenance` (only with `COPILOT_ENABLED=true`; it does nothing otherwise): `python -m app.cli.copilot_maintenance` removes the
+  saved state of finished agent runs older than `COPILOT_CHECKPOINT_RETENTION_DAYS` (30) and puts documents whose indexing
+  stalled back in the queue. Run it once a day. `--requeue` alone is cheap and may run every few minutes so a stalled
+  document is indexed again without anyone pressing Retry; `--prune` alone does only the cleanup.
 
 Example crontab (adjust the path):
 
@@ -274,6 +278,7 @@ Example crontab (adjust the path):
 10 6 * * *   cd /opt/procuraflow && docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.daily_jobs
 */10 * * * * cd /opt/procuraflow && docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.send_emails
 15 2 * * *   /opt/procuraflow/deploy/backup.sh >> /var/log/procuraflow-backup.log 2>&1
+30 3 * * *   cd /opt/procuraflow && docker compose --env-file .env -f deploy/docker-compose.yml exec -T backend python -m app.cli.copilot_maintenance
 ```
 
 A demo installation (`DEMO_MODE=true`) restores its data nightly with `python -m app.cli.demo_reset --confirm <database>`,

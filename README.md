@@ -12,9 +12,10 @@ one-time licence with no monthly fee and full source code (see [Licence](#licenc
 
 ## Contents
 
-[Features](#features) - [Architecture](#architecture) - [Technology stack](#technology-stack) -
-[Quick start](#quick-start) - [Configuration](#configuration) - [Screenshots](#screenshots) -
-[Security](#security) - [Testing](#testing) - [Documentation](#documentation) - [Licence](#licence)
+[Features](#features) - [Architecture](#architecture) - [Procurement Copilot](#procurement-copilot) -
+[Technology stack](#technology-stack) - [Quick start](#quick-start) - [Configuration](#configuration) -
+[Screenshots](#screenshots) - [Security](#security) - [Testing](#testing) - [Documentation](#documentation) -
+[Licence](#licence)
 
 ## Features
 
@@ -94,6 +95,70 @@ flowchart TD
 
 Routers handle HTTP and delegate to services, the only place that changes business state. A record outside the
 caller's scope answers 404, so identifiers cannot be probed.
+
+## Procurement Copilot
+
+**The problem.** Buyers keep contract terms in PDFs, and choosing a supplier means finding the price, the lead time and
+the payment terms by hand, then checking the budget. The Copilot is an optional module that answers questions from the
+company's own contracts, with the page cited, and prepares a purchasing recommendation for an approved request. A
+person decides; nothing is ordered until someone other than the requester approves.
+
+**How it works.**
+- *Documents.* Managers upload contracts, price lists and policies (PDF or text). Each is read, cut into passages that
+  keep their page number, turned into vectors and stored with a note of who may read it. A PDF is read in a child
+  process with a time limit, so a hostile file cannot hang the server.
+- *Questions.* A question is turned into a vector, matched against the passages the asker may read, and answered by a
+  language model from those passages only. The answer must cite a passage it was given. If nothing relevant is found the
+  Copilot says so and the model is not called.
+- *Recommendation.* For an approved request, ordinary code picks the cheapest current contract price per line, the
+  supplier, the saving and the budget verdict from the database, using `Decimal`. The model only writes the
+  explanation. The run then waits. Approving needs `po:create` and a different person from the one who started it, and
+  is refused if prices or budget have changed since; the only thing it does is call the existing request conversion,
+  which creates **draft** purchase orders that follow the normal approval rules.
+
+```mermaid
+flowchart LR
+    U["Browser"] --> API["FastAPI<br/>permission and scope checks"]
+    API --> DB[("PostgreSQL<br/>documents, runs, usage,<br/>agent checkpoints")]
+    API -->|"embed, answer, explain"| BR["Amazon Bedrock<br/>via LangChain"]
+    API -->|"store and search passages"| PC["Pinecone"]
+    API --> LG["LangGraph agent<br/>gather, explain, wait for a person, create draft orders"]
+    LG --> DB
+```
+
+**Why each technology.**
+
+| Technology | Why it is here |
+|---|---|
+| RAG | Answers come from the company's own contracts, with document and page, instead of from what a model remembers |
+| Pinecone | Managed vector search with a metadata filter, used so the store itself only returns passages the asker may read (the database re-checks every hit) |
+| LangChain | The document model and text splitter for ingestion, and the Bedrock chat and embedding classes (`langchain-aws`) |
+| LangGraph | The agent's steps and the pause for a human decision, saved in PostgreSQL so a restart between recommendation and approval loses nothing |
+| AWS Bedrock | The chat model and the embedding model, reached with the owner's own AWS credentials or IAM role and billed to their AWS account |
+
+The application owns the retrieval rules, the access filter and the citation check rather than using a LangChain chain
+or retriever, so that each can be tested in one place. Details: [docs/copilot/ARCHITECTURE.md](docs/copilot/ARCHITECTURE.md)
+and, for where each technology is used and what has really been run, [docs/copilot/TECH_AUDIT.md](docs/copilot/TECH_AUDIT.md).
+
+**Security.**
+- Document text is untrusted. It is cleaned, fenced as numbered data blocks and never treated as an instruction. The
+  chat model has no tools, and no model output is parsed for a number, an id or an action, so text hidden in a contract
+  has nothing to call. The only path to an order is the human approval above.
+- Every route is permission-checked (`copilot:ask`, `copilot:documents`, `copilot:agent`); a document the caller may not
+  read answers 404; supplier-portal accounts cannot reach any of it. Per-person limits, timeouts and a usage log (with
+  no question or document text) bound cost, and every write is audited.
+- Off by default: with `COPILOT_ENABLED` unset the routes answer 404 and none of its libraries are loaded. In demo mode
+  no real provider can be called.
+
+**Limitations.**
+- **Not yet verified against real AWS or Pinecone.** The adapters are tested with the real library classes against a
+  stubbed AWS client and a local imitation of Pinecone, and the agent against a real PostgreSQL, but no call has been
+  made to either service. Retrieval quality, answer quality, latency and cost on real models are unmeasured; no figure
+  is quoted here because none exists. The owner runs the smoke check and the evaluation: see
+  [docs/copilot/SETUP.md](docs/copilot/SETUP.md) and [docs/copilot/EVAL.md](docs/copilot/EVAL.md).
+- Scanned PDFs without a text layer are refused (no OCR). The agent starts only from an approved request. One company
+  per installation; there is no per-customer separation of the vector store.
+- Full status and what was and was not run: [docs/copilot/REPORT.md](docs/copilot/REPORT.md).
 
 ## Technology stack
 
@@ -230,7 +295,7 @@ frontend build on every push and pull request.
 | [docs/HANDOVER.md](docs/HANDOVER.md) | Runbook for delivering it to a company: trial install, delivery day, acceptance script, roles, upkeep, hand-over list |
 | [.env.example](.env.example) | Every setting with comments and safe placeholders |
 | [docs/metrics.md](docs/metrics.md) | Definition, formula, source tables and screens for every number |
-| [docs/copilot/SETUP.md](docs/copilot/SETUP.md) | Procurement Copilot: AWS and Pinecone setup, least-privilege IAM, budget alert, smoke check, operation. Also `PLAN.md`, `ADR-001-copilot-architecture.md` and `REPORT.md` in that folder |
+| [docs/copilot/SETUP.md](docs/copilot/SETUP.md) | Procurement Copilot: AWS and Pinecone setup, least-privilege IAM, budget alert, smoke check, operation. Also in that folder: [ARCHITECTURE.md](docs/copilot/ARCHITECTURE.md), [TECH_AUDIT.md](docs/copilot/TECH_AUDIT.md), [EVAL.md](docs/copilot/EVAL.md), [QA.md](docs/copilot/QA.md), `PLAN.md`, `ADR-001-copilot-architecture.md` and `REPORT.md` |
 | [docs/sizing.md](docs/sizing.md) | Server sizing, monthly cost ranges, storage growth |
 | [AGENTS.md](AGENTS.md) | Build, test and convention guide for contributors and automated tools |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |

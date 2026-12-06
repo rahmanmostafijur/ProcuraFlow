@@ -238,6 +238,27 @@ format to measure on text like yours; every expected document and page is valida
 - **Documents.** Uploads are checked like every other upload (type, size, content), a file already uploaded is
   recognised by its content hash and not indexed twice, and a failed file shows its reason and can be retried. Deleting a
   document removes its vectors. A PDF with no text layer (a scan) is refused: there is no OCR.
+- **Reading a PDF is time-limited.** Each PDF is read in a separate process that is stopped after
+  `COPILOT_PDF_TIMEOUT_SECONDS` (60 by default, 1 to 600). A file that is too large, has too many pages or takes too long
+  is marked `failed` with a reason, and the server carries on; Retry runs it again.
+- **Who may do what with a recommendation.** `copilot:agent` lets someone start and read recommendations. A recommendation
+  shows contract prices, lead times and the cost centre's remaining budget, so give the permission only to roles that may
+  see those. By default the administrator, procurement manager and purchasing officer hold it; the purchasing officer
+  holds `budget:read` but not `catalog:manage`, so a run shows that role contract prices it could not otherwise open,
+  which is how the feature is meant to work. Only the person who started a run or
+  someone with `po:create` can reject it, and approving needs `po:create` and a different person from the starter.
+  A document's visibility is chosen at upload; left unset it is readable by everyone who may use the Copilot, so choose
+  a narrower one for anything restricted.
+- **The PDF reader has no secrets.** It runs with a minimal environment (`PATH`, and on Windows `SYSTEMROOT`), at most
+  two at a time, so a hostile file cannot see the server's keys or occupy the threads that serve file storage.
+- **Stalled indexing is retried by itself.** While a document is being indexed its row is touched every 15 seconds. If
+  that stops for 2 minutes (the server restarted, say) Retry accepts the document again, and so does the maintenance
+  command below. A job that finds its document was taken over stops, so one document is never indexed twice at once. A document that stalls on its fifth and last attempt is closed as `failed`
+  with a reason (delete it and upload again); it does not stay "reading".
+- **Run the maintenance command from cron** (`python -m app.cli.copilot_maintenance`, see HowToSetup.md section 8). Once a
+  day it deletes the saved state of finished agent runs older than `COPILOT_CHECKPOINT_RETENTION_DAYS` (30), at most 200
+  runs per pass, and never a run that is waiting for a decision; it also puts stalled documents back in the queue. It
+  does nothing while the Copilot is off.
 - **Changing the embedding model or dimension later** means creating a new index and re-uploading, because vectors from
   different models cannot be compared. Keep the old index until the new one answers well.
 - **Rotating secrets.** Replace the IAM access key or the Pinecone key in the backend environment and restart. Nothing
@@ -259,7 +280,8 @@ format to measure on text like yours; every expected document and page is valida
 | People see "The AI service refused the request" (502) | Read the server log line `... failed: ProviderError: <provider> refused the request (<code>)`. `AccessDeniedException` is the IAM policy or model access (step 2 and 3); a Pinecone 401 or 403 is the key. |
 | Approving a recommendation answers 409 "prices changed" | A catalog price, quantity or budget verdict changed since the run was made; the run is marked failed on purpose. Start a new one. |
 | Approving answers 403 | You started the run (someone else must approve), or you lack `po:create`. |
-| The first purchasing run fails and the log mentions permission to create a table | The database user cannot create LangGraph's checkpoint tables. Grant it permission once, or create them with a privileged user, then retry. |
+| The log says `copilot checkpointer could not be prepared at start-up`, or purchasing runs answer 503 | The agent's checkpoint tables are prepared when the application starts. The usual cause is that the database user cannot create tables (or indexes) there. Grant it permission once, or run the application once with a privileged database user, then restart. The application keeps starting and everything but the agent still works. |
+| Agent requests answer 503 straight away for a few seconds after one failed | After a failed attempt to open the agent's state store the next requests are refused for 5 seconds instead of each waiting for its own 30-second attempt. Fix the database connection or permissions, then retry. |
 | On a Windows development machine the agent reports it cannot run on the proactor event loop | Use the selector event loop (section 5) or develop in Docker or WSL. |
 
 ## 10. What was and was not verified
