@@ -49,9 +49,43 @@ it names the command that was run.
 
 | Step | State |
 |---|---|
-| 1 plan and ADR | plan written, ADR next |
-| 2 to 10 | not started |
+| 1 plan and ADR | done |
+| 2 interfaces, settings, migration, fakes | done, tests pass |
+| 3 ingestion (documents API) | done, 35 tests pass |
+| 4 question answering API | done, 46 tests pass |
+| 5 agent and approval API | done, 41 agent tests and 10 status tests pass |
+| 6 frontend | done; unit tests, typecheck, lint, build pass; not looked at in a browser |
+| 7 evaluation | done; script proven offline only, no accuracy figures exist |
+| 8 smoke script | done; never run against real services |
+| 9 docs | done (README, HowToSetup, .env.example, CHANGELOG, SETUP.md) |
+| 10 full checks | in progress; see REPORT.md |
+
+## Decisions made while building
+
+- The agent's retrieval only reads public documents of the chosen suppliers, because the run is read by more than
+  one person (the person who started it and the person who approves it) and their visibility can differ.
+- A recommendation with open issues (a line without a product, no supplier for a line) cannot be approved; it can only
+  be rejected, which frees the request for a new run.
+- Approval re-derives the recommendation from the database and compares a fingerprint (suppliers, lines, quantities,
+  prices, budget verdict). If it differs the run is marked failed and the approver gets 409. The budget amounts are not
+  in the fingerprint, only the verdict, so ordinary spending elsewhere does not invalidate a run.
+- The model's explanation is shown only if it cites a real source and states no figure outside the recommendation
+  (prices, quantities, totals, lead times, budget amounts) or the cited sources; otherwise a template is shown. A model
+  outage never blocks a recommendation.
+- LangGraph and the document loaders are imported on first use. They cost about two seconds and one second of start-up
+  time, which an installation with the Copilot off should not pay.
+- The LangGraph checkpoint tables are created by the library's own `setup()` the first time the agent runs, not by an
+  Alembic migration, because the library versions them itself.
+- On Windows the agent needs the selector event loop (psycopg async); the checkpointer refuses with a clear log message
+  on the proactor loop. Linux and Docker are unaffected. Not verified: running the dev server on Windows with the agent.
+
+- The recommendation's saving (estimate minus recommended total) is defined once in
+  `metrics_service.recommendation_saving` and listed in `docs/metrics.md`, as the repository rules require.
 
 ## Blockers
 
-None so far.
+None stopped the work. Things that could not be done in this build, by design or by environment:
+
+- No real AWS or Pinecone call was made (forbidden by the brief), so the Bedrock and Pinecone adapters, the smoke
+  check and `--provider configured` evaluation are untested against the real services.
+- Docker could not be started, so the container image and `deploy/` were not exercised with the new dependencies.
