@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.copilot.interfaces import ProviderError, TransientProviderError
 from app.core.config import Settings, get_settings
 from app.db.session import AsyncSessionLocal
 
@@ -31,3 +32,16 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 SessionFactory = Annotated[async_sessionmaker[AsyncSession], Depends(get_session_factory)]
+
+
+def provider_error_to_http(error: ProviderError) -> HTTPException:
+    """What the client is told when a provider call fails. The provider's own message stays in the server log."""
+    if isinstance(error, TransientProviderError):
+        return HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI service is busy or unreachable right now. Try again in a moment.",
+        )
+    return HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail="The AI service refused the request. Ask an administrator to check the Copilot settings.",
+    )
