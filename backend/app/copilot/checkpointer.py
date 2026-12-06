@@ -40,8 +40,13 @@ _open_lock = asyncio.Lock()
 
 
 def psycopg_conninfo(database_url: str) -> str:
-    """The SQLAlchemy URL the application uses, as the plain ``postgresql://`` URL psycopg expects."""
-    return make_url(database_url).set(drivername="postgresql").render_as_string(hide_password=False)
+    """The SQLAlchemy URL the application uses, as the plain ``postgresql://`` URL psycopg expects.
+
+    The application rewrites ``sslmode`` to ``ssl`` for asyncpg; psycopg only knows ``sslmode``, so it is put back.
+    """
+    url = make_url(database_url)
+    query = {("sslmode" if key == "ssl" else key): value for key, value in url.query.items()}
+    return url.set(drivername="postgresql", query=query).render_as_string(hide_password=False)
 
 
 def _require_supported_loop() -> None:
