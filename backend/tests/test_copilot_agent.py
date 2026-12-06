@@ -6,12 +6,14 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from psycopg.conninfo import conninfo_to_dict
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.copilot.checkpointer import psycopg_conninfo
 from app.copilot.interfaces import ProviderError, TransientProviderError
 from app.core.clock import utc_today
+from app.core.database_url import normalize_database_url
 from app.core.security import hash_password
 from app.models.audit import AuditLog
 from app.models.catalog import CatalogItem
@@ -727,6 +729,15 @@ def test_the_checkpointer_connects_with_the_same_database_as_the_application() -
     url = "postgresql+asyncpg://user:p%40ss@127.0.0.1:5432/procuraflow"
 
     assert psycopg_conninfo(url) == "postgresql://user:p%40ss@127.0.0.1:5432/procuraflow"
+
+
+def test_a_provider_url_with_ssl_reaches_psycopg_as_sslmode() -> None:
+    neon = normalize_database_url("postgresql://u:p@ep-1-pooler.neon.tech/db?sslmode=require&channel_binding=require")
+
+    conninfo = psycopg_conninfo(neon)
+
+    assert conninfo == "postgresql://u:p@ep-1-pooler.neon.tech/db?sslmode=require"
+    assert conninfo_to_dict(conninfo)["sslmode"] == "require"
 
 
 async def test_a_pdf_contract_is_not_needed_for_a_recommendation(
